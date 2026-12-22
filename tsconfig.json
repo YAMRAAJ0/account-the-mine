@@ -1,0 +1,45 @@
+{
+  "compilerOptions": {
+    "baseUrl": ".",
+    "lib": [
+      "DOM",
+      "DOM.Iterable",
+      "ES2022"
+    ],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "preserve",
+    "forceConsistentCasingInFileNames": true,
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ],
+      "@payload-config": [
+        "./src/payload.config.ts"
+      ]
+    },
+    "target": "ES2022",
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts"
+, "src/app/(frontend)/dashboard/page.jsx", "src/app/(frontend)/ClientBootstrap.tsx", "src/app/(frontend)/Navbar/navItems.jsx", "src/app/(frontend)/components/button.jsx", "src/app/(frontend)/account/components/view.jsx", "src/app/(frontend)/Navbar/Navbar.jsx", "src/app/(frontend)/api/client-transaction/bulk/route.js", "src/app/(frontend)/expense/components/ExpenseDetails.jsx"  ],
+  "exclude": [
+    "node_modules"
+  ]
+}

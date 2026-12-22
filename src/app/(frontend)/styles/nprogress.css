@@ -1,0 +1,25 @@
+/* NProgress styles */
+#nprogress {
+  pointer-events: none;
+}
+
+#nprogress .bar {
+  background: #2563eb; /* Change this to your preferred color */
+  position: fixed;
+  z-index: 1031;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+}
+
+/* Make it look nicer */
+#nprogress .bar {
+  box-shadow: 0 0 10px #2563eb, 0 0 5px #2563eb;
+  background: linear-gradient(90deg, #2563eb, #3b82f6);
+}
+
+/* Remove the spinner */
+#nprogress .spinner {
+  display: none;
+}
