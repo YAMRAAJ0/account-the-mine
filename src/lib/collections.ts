@@ -1,0 +1,783 @@
+import crypto from 'node:crypto'
+import { NextResponse, type NextRequest } from 'next/server'
+import { query } from './db'
+import { getUserFromRequest, type AuthUser, type UserRole } from './auth'
+
+export type CollectionSlug =
+  | 'account'
+  | 'client-accounts'
+  | 'client-transaction'
+  | 'vendor'
+  | 'vendor-transaction'
+  | 'expense'
+
+type AccessAction = 'read' | 'create' | 'update' | 'delete'
+type FieldType = 'text' | 'number' | 'date' | 'jsonb'
+
+interface RelationSpec {
+  field: string
+  table: string
+}
+
+interface CollectionConfig {
+  table: string
+  fields: Record<string, FieldType>
+  relations?: RelationSpec[]
+  defaultSort: string
+  access: Record<AccessAction, UserRole[]>
+  beforeCreate?: (data: Record<string, unknown>) => Promise<Record<string, unknown>>
+  beforeUpdate?: (
+    data: Record<string, unknown>,
+    existing: Record<string, unknown>,
+  ) => Promise<Record<string, unknown>>
+}
+
+const ALL_ROLES: UserRole[] = ['admin', 'manager', 'staff', 'guest']
+const STAFF_ROLES: UserRole[] = ['admin', 'manager', 'staff']
+const MGMT_ROLES: UserRole[] = ['admin', 'manager']
+const ADMIN_ONLY: UserRole[] = ['admin']
+
+function normalizeNumber(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null
+  const num = Number(value)
+  return Number.isFinite(num) ? num : null
+}
+
+function normalizeDate(value: unknown): string | null {
+  if (value === null || value === undefined || value === '') return null
+  const d = value instanceof Date ? value : new Date(String(value))
+  return Number.isNaN(d.getTime()) ? null : d.toISOString()
+}
+
+function normalizeJsonValue(value: unknown, fallback: unknown): unknown {
+  if (value === null || value === undefined) return fallback
+  if (typeof value === 'string') {
+    try {
+      return JSON.parse(value)
+    } catch {
+      return fallback
+    }
+  }
+  return value
+}
+
+function extractRelationId(value: unknown): string | null {
+  if (value === null || value === undefined || value === '') return null
+  if (typeof value === 'object' && value !== null && 'id' in value) {
+    const id = (value as { id?: unknown }).id
+    return typeof id === 'string' ? id : id != null ? String(id) : null
+  }
+  return String(value)
+}
+
+function generateId(): string {
+  return crypto.randomUUID()
+}
+
+async function getNextVoucherNumber(dateStr: string): Promise<string> {
+  const prefix = `V-${dateStr}-`
+  const res = await query<{ voucherNo: string }>(
+    `SELECT "voucherNo" FROM client_transactions WHERE "voucherNo" LIKE $1 ORDER BY "voucherNo" DESC LIMIT 1000`,
+    [`${prefix}%`],
+  )
+
+  let nextNumber = 1
+  if (res.rows.length > 0) {
+    const numbers = res.rows
+      .map((row) => {
+        const match = (row.voucherNo ?? '').match(/V-\d{8}-(\d{5})$/)
+        return match ? parseInt(match[1], 10) : 0
+      })
+      .filter((n) => n > 0)
+    if (numbers.length > 0) {
+      const maxNum = Math.max(...numbers)
+      nextNumber = maxNum >= 99999 ? 1 : maxNum + 1
+    }
+  }
+  return nextNumber.toString().padStart(5, '0')
+}
+
+function computeExpenseTotals(data: Record<string, unknown>, existing?: Record<string, unknown>) {
+  const items = (data.addExpenseItems ?? existing?.addExpenseItems ?? []) as Array<{
+    amount?: number | string
+  }>
+  const total = Array.isArray(items)
+    ? items.reduce((sum, item) => sum + (Number(item?.amount) || 0), 0)
+    : 0
+  const initialBalance = Number(
+    data.initialBalanceAmount ?? existing?.initialBalanceAmount ?? 0,
+  )
+  const remainingAmount = initialBalance - total
+
+  const next: Record<string, unknown> = {
+    ...data,
+    remainingAmount,
+  }
+
+  const acctTx = data.accountTransactions ?? existing?.accountTransactions
+  if (acctTx && typeof acctTx === 'object' && !Array.isArray(acctTx)) {
+    next.accountTransactions = {
+      ...(acctTx as Record<string, unknown>),
+      amount: remainingAmount,
+      initialBalanceAmount: initialBalance,
+    }
+  }
+
+  return next
+}
+
+const COLLECTIONS: Record<CollectionSlug, CollectionConfig> = {
+  account: {
+    table: 'account',
+    defaultSort: '-createdAt',
+    access: {
+      read: MGMT_ROLES,
+      create: MGMT_ROLES,
+      update: MGMT_ROLES,
+      delete: MGMT_ROLES,
+    },
+    fields: {
+      nameOfAccount: 'text',
+      initialBalanceAmount: 'number',
+      description: 'text',
+      addExpenseItems: 'jsonb',
+      expenseCreatedAt: 'date',
+      expenseUpdatedAt: 'date',
+    },
+    beforeCreate: async (data) => {
+      const now = new Date().toISOString()
+      return {
+        ...data,
+        expenseCreatedAt: data.expenseCreatedAt ?? now,
+        expenseUpdatedAt: data.expenseUpdatedAt ?? now,
+        addExpenseItems: Array.isArray(data.addExpenseItems) ? data.addExpenseItems : [],
+      }
+    },
+    beforeUpdate: async (data) => ({
+      ...data,
+      expenseUpdatedAt: new Date().toISOString(),
+    }),
+  },
+
+  'client-accounts': {
+    table: 'client_accounts',
+    defaultSort: '-createdAt',
+    access: {
+      read: ALL_ROLES,
+      create: ALL_ROLES,
+      update: STAFF_ROLES,
+      delete: MGMT_ROLES,
+    },
+    fields: {
+      clientName: 'text',
+      clientMobile: 'text',
+      query_license: 'text',
+      mining_license: 'text',
+      near_village: 'text',
+      tehsil: 'text',
+      district: 'text',
+      state: 'text',
+      country: 'text',
+      clientCreatedAt: 'date',
+      clientUpdatedAt: 'date',
+    },
+    beforeCreate: async (data) => {
+      const now = new Date().toISOString()
+      return { ...data, clientCreatedAt: now, clientUpdatedAt: now }
+    },
+    beforeUpdate: async (data) => ({
+      ...data,
+      clientUpdatedAt: new Date().toISOString(),
+    }),
+  },
+
+  'client-transaction': {
+    table: 'client_transactions',
+    defaultSort: '-createdAt',
+    relations: [{ field: 'clientName', table: 'client_accounts' }],
+    access: {
+      read: ALL_ROLES,
+      create: ALL_ROLES,
+      update: STAFF_ROLES,
+      delete: MGMT_ROLES,
+    },
+    fields: {
+      voucherNo: 'text',
+      clientName: 'text',
+      workingStage: 'jsonb',
+      workingStageclient: 'jsonb',
+      totalAmount: 'number',
+      totalAmountclient: 'number',
+      remainingAmount: 'number',
+      description: 'text',
+      clientCreatedAt: 'date',
+      clientUpdatedAt: 'date',
+      paymentstatus: 'text',
+      source: 'text',
+    },
+    beforeCreate: async (data) => {
+      const now = new Date()
+      const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '')
+      const sequentialNum = await getNextVoucherNumber(dateStr)
+      return {
+        ...data,
+        voucherNo: `V-${dateStr}-${sequentialNum}`,
+        clientName: extractRelationId(data.clientName),
+        workingStage: Array.isArray(data.workingStage) ? data.workingStage : [],
+        workingStageclient: Array.isArray(data.workingStageclient)
+          ? data.workingStageclient
+          : [],
+        paymentstatus: data.paymentstatus || 'pending',
+        source: data.source || 'guest',
+        clientCreatedAt: data.clientCreatedAt ?? now.toISOString(),
+        clientUpdatedAt: data.clientUpdatedAt ?? now.toISOString(),
+      }
+    },
+    beforeUpdate: async (data) => {
+      const next: Record<string, unknown> = {
+        ...data,
+        clientUpdatedAt: data.clientUpdatedAt ?? new Date().toISOString(),
+      }
+      if ('clientName' in data) {
+        next.clientName = extractRelationId(data.clientName)
+      }
+      return next
+    },
+  },
+
+  vendor: {
+    table: 'vendors',
+    defaultSort: '-createdAt',
+    access: {
+      read: STAFF_ROLES,
+      create: STAFF_ROLES,
+      update: STAFF_ROLES,
+      delete: ['admin', 'staff'],
+    },
+    fields: {
+      vendorName: 'text',
+      vendorMobile: 'text',
+      query_license: 'text',
+      mining_license: 'text',
+      near_village: 'text',
+      tehsil: 'text',
+      district: 'text',
+      state: 'text',
+      country: 'text',
+      vendorCreatedAt: 'date',
+      vendorUpdatedAt: 'date',
+    },
+    beforeCreate: async (data) => {
+      const now = new Date().toISOString()
+      return {
+        ...data,
+        vendorCreatedAt: data.vendorCreatedAt ?? now,
+        vendorUpdatedAt: data.vendorUpdatedAt ?? now,
+      }
+    },
+    beforeUpdate: async (data) => ({
+      ...data,
+      vendorUpdatedAt: new Date().toISOString(),
+    }),
+  },
+
+  'vendor-transaction': {
+    table: 'vendor_transactions',
+    defaultSort: '-createdAt',
+    relations: [
+      { field: 'vendorName', table: 'vendors' },
+      { field: 'query_license', table: 'vendors' },
+      { field: 'near_village', table: 'vendors' },
+    ],
+    access: {
+      read: STAFF_ROLES,
+      create: STAFF_ROLES,
+      update: STAFF_ROLES,
+      delete: MGMT_ROLES,
+    },
+    fields: {
+      vendorName: 'text',
+      query_license: 'text',
+      near_village: 'text',
+      workingStage: 'jsonb',
+      workingStagevendor: 'jsonb',
+      totalAmount: 'number',
+      totalAmountvendor: 'number',
+      remainingAmount: 'number',
+      description: 'text',
+      vendorCreatedAt: 'date',
+      vendorUpdatedAt: 'date',
+      paymentstatus: 'text',
+    },
+    beforeCreate: async (data) => {
+      const now = new Date().toISOString()
+      return {
+        ...data,
+        vendorName: extractRelationId(data.vendorName),
+        query_license: extractRelationId(data.query_license),
+        near_village: extractRelationId(data.near_village),
+        workingStage: Array.isArray(data.workingStage) ? data.workingStage : [],
+        workingStagevendor: Array.isArray(data.workingStagevendor)
+          ? data.workingStagevendor
+          : [],
+        paymentstatus: data.paymentstatus || 'pending',
+        vendorCreatedAt: data.vendorCreatedAt ?? now,
+        vendorUpdatedAt: data.vendorUpdatedAt ?? now,
+      }
+    },
+    beforeUpdate: async (data) => {
+      const next: Record<string, unknown> = {
+        ...data,
+        vendorUpdatedAt: data.vendorUpdatedAt ?? new Date().toISOString(),
+      }
+      if ('vendorName' in data) next.vendorName = extractRelationId(data.vendorName)
+      if ('query_license' in data) next.query_license = extractRelationId(data.query_license)
+      if ('near_village' in data) next.near_village = extractRelationId(data.near_village)
+      return next
+    },
+  },
+
+  expense: {
+    table: 'expenses',
+    defaultSort: '-createdAt',
+    access: {
+      read: ADMIN_ONLY,
+      create: ADMIN_ONLY,
+      update: ADMIN_ONLY,
+      delete: ADMIN_ONLY,
+    },
+    fields: {
+      nameOfExpense: 'text',
+      initialBalanceAmount: 'number',
+      accountTransactions: 'jsonb',
+      description: 'text',
+      addExpenseItems: 'jsonb',
+      remainingAmount: 'number',
+      expenseCreatedAt: 'date',
+      expenseUpdatedAt: 'date',
+    },
+    beforeCreate: async (data) => {
+      const now = new Date().toISOString()
+      return {
+        ...computeExpenseTotals({
+          ...data,
+          addExpenseItems: Array.isArray(data.addExpenseItems) ? data.addExpenseItems : [],
+        }),
+        expenseCreatedAt: now,
+        expenseUpdatedAt: now,
+      }
+    },
+    beforeUpdate: async (data, existing) => ({
+      ...computeExpenseTotals(data, existing),
+      expenseUpdatedAt: new Date().toISOString(),
+    }),
+  },
+}
+
+const ALLOWED_META_COLS = new Set(['id', 'createdAt', 'updatedAt'])
+
+function getAllowedColumn(config: CollectionConfig, name: string): string | null {
+  if (ALLOWED_META_COLS.has(name) || Object.prototype.hasOwnProperty.call(config.fields, name)) {
+    return `"${name}"`
+  }
+  return null
+}
+
+function coerceFieldValue(type: FieldType, value: unknown): unknown {
+  switch (type) {
+    case 'number':
+      return normalizeNumber(value)
+    case 'date':
+      return normalizeDate(value)
+    case 'jsonb':
+      return JSON.stringify(normalizeJsonValue(value, null))
+    case 'text':
+    default:
+      if (value === null || value === undefined) return null
+      return String(value)
+  }
+}
+
+export interface FindParams {
+  where?: Array<{ field: string; op: string; value: string }>
+  limit?: number
+  page?: number
+  sort?: string
+  depth?: number
+}
+
+export function parseQueryParams(searchParams: URLSearchParams): FindParams {
+  const where: Array<{ field: string; op: string; value: string }> = []
+  for (const [key, value] of searchParams.entries()) {
+    const match = key.match(/^where\[([^\]]+)\]\[([^\]]+)\]$/)
+    if (match) {
+      where.push({ field: match[1], op: match[2], value })
+    }
+  }
+
+  const limitRaw = searchParams.get('limit')
+  const pageRaw = searchParams.get('page')
+  const depthRaw = searchParams.get('depth')
+  const sort = searchParams.get('sort') || undefined
+
+  const limit = limitRaw ? Math.max(1, Math.min(100000, parseInt(limitRaw, 10) || 10)) : 10
+  const page = pageRaw ? Math.max(1, parseInt(pageRaw, 10) || 1) : 1
+  const depth = depthRaw !== null ? Math.max(0, parseInt(depthRaw, 10) || 0) : 1
+
+  return { where, limit, page, sort, depth }
+}
+
+async function populateRelations(
+  docs: Array<Record<string, unknown>>,
+  relations: RelationSpec[] | undefined,
+  depth: number,
+): Promise<Array<Record<string, unknown>>> {
+  if (!relations || relations.length === 0 || depth <= 0 || docs.length === 0) {
+    return docs
+  }
+
+  const byTable = new Map<string, Set<string>>()
+  for (const rel of relations) {
+    let ids = byTable.get(rel.table)
+    if (!ids) {
+      ids = new Set<string>()
+      byTable.set(rel.table, ids)
+    }
+    for (const doc of docs) {
+      const val = doc[rel.field]
+      if (typeof val === 'string' && val.length > 0) {
+        ids.add(val)
+      }
+    }
+  }
+
+  const lookupByTable = new Map<string, Map<string, Record<string, unknown>>>()
+  for (const [table, idSet] of byTable.entries()) {
+    if (idSet.size === 0) continue
+    const ids = Array.from(idSet)
+    const res = await query<Record<string, unknown>>(
+      `SELECT * FROM ${table} WHERE id = ANY($1::text[])`,
+      [ids],
+    )
+    const map = new Map<string, Record<string, unknown>>()
+    for (const row of res.rows) {
+      map.set(String(row.id), row)
+    }
+    lookupByTable.set(table, map)
+  }
+
+  return docs.map((doc) => {
+    const copy = { ...doc }
+    for (const rel of relations) {
+      const val = copy[rel.field]
+      if (typeof val === 'string') {
+        const related = lookupByTable.get(rel.table)?.get(val)
+        if (related) {
+          copy[rel.field] = related
+        }
+      }
+    }
+    return copy
+  })
+}
+
+export async function findDocs(slug: CollectionSlug, params: FindParams = {}) {
+  const config = COLLECTIONS[slug]
+  const limit = params.limit ?? 10
+  const page = params.page ?? 1
+  const offset = (page - 1) * limit
+  const depth = params.depth ?? 1
+
+  const conditions: string[] = []
+  const values: unknown[] = []
+
+  for (const clause of params.where ?? []) {
+    const col = getAllowedColumn(config, clause.field)
+    if (!col) continue
+
+    const op = clause.op
+    if (op === 'equals') {
+      values.push(clause.value)
+      conditions.push(`${col}::text = $${values.length}`)
+    } else if (op === 'not_equals') {
+      values.push(clause.value)
+      conditions.push(`${col}::text <> $${values.length}`)
+    } else if (op === 'like' || op === 'contains') {
+      values.push(`%${clause.value}%`)
+      conditions.push(`${col}::text ILIKE $${values.length}`)
+    } else if (op === 'in') {
+      const list = clause.value.split(',').map((s) => s.trim())
+      values.push(list)
+      conditions.push(`${col}::text = ANY($${values.length}::text[])`)
+    }
+  }
+
+  const whereSql = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : ''
+
+  const sortRaw = params.sort || config.defaultSort
+  const isDesc = sortRaw.startsWith('-')
+  const sortField = isDesc ? sortRaw.slice(1) : sortRaw
+  const sortCol = getAllowedColumn(config, sortField) || '"createdAt"'
+  const orderSql = `ORDER BY ${sortCol} ${isDesc ? 'DESC' : 'ASC'}`
+
+  const countRes = await query<{ count: string }>(
+    `SELECT COUNT(*)::text AS count FROM ${config.table} ${whereSql}`,
+    values,
+  )
+  const totalDocs = parseInt(countRes.rows[0]?.count ?? '0', 10)
+
+  const dataValues = [...values, limit, offset]
+  const rowsRes = await query<Record<string, unknown>>(
+    `SELECT * FROM ${config.table} ${whereSql} ${orderSql} LIMIT $${dataValues.length - 1} OFFSET $${dataValues.length}`,
+    dataValues,
+  )
+
+  const docs = await populateRelations(rowsRes.rows, config.relations, depth)
+  const totalPages = Math.max(1, Math.ceil(totalDocs / limit))
+  const hasPrevPage = page > 1
+  const hasNextPage = page < totalPages
+
+  return {
+    docs,
+    totalDocs,
+    limit,
+    totalPages,
+    page,
+    pagingCounter: totalDocs === 0 ? 0 : offset + 1,
+    hasPrevPage,
+    hasNextPage,
+    prevPage: hasPrevPage ? page - 1 : null,
+    nextPage: hasNextPage ? page + 1 : null,
+  }
+}
+
+export async function findDocById(slug: CollectionSlug, id: string, depth = 1) {
+  const config = COLLECTIONS[slug]
+  const res = await query<Record<string, unknown>>(
+    `SELECT * FROM ${config.table} WHERE id = $1 LIMIT 1`,
+    [id],
+  )
+  if (res.rows.length === 0) return null
+  const [doc] = await populateRelations(res.rows, config.relations, depth)
+  return doc
+}
+
+export async function createDoc(slug: CollectionSlug, rawData: Record<string, unknown>, depth = 1) {
+  const config = COLLECTIONS[slug]
+  const prepared = config.beforeCreate ? await config.beforeCreate(rawData) : rawData
+
+  const id = typeof prepared.id === 'string' && prepared.id ? prepared.id : generateId()
+  const now = new Date().toISOString()
+
+  const cols: string[] = ['id', '"createdAt"', '"updatedAt"']
+  const placeholders: string[] = ['$1', '$2', '$3']
+  const values: unknown[] = [id, now, now]
+
+  for (const [field, type] of Object.entries(config.fields)) {
+    if (field in prepared && prepared[field] !== undefined) {
+      cols.push(`"${field}"`)
+      values.push(coerceFieldValue(type, prepared[field]))
+      placeholders.push(`$${values.length}`)
+    }
+  }
+
+  const res = await query<Record<string, unknown>>(
+    `INSERT INTO ${config.table} (${cols.join(', ')}) VALUES (${placeholders.join(', ')}) RETURNING *`,
+    values,
+  )
+
+  const [doc] = await populateRelations(res.rows, config.relations, depth)
+  return doc
+}
+
+export async function updateDocById(
+  slug: CollectionSlug,
+  id: string,
+  rawData: Record<string, unknown>,
+  depth = 1,
+) {
+  const config = COLLECTIONS[slug]
+  const existing = await findDocById(slug, id, 0)
+  if (!existing) return null
+
+  const prepared = config.beforeUpdate ? await config.beforeUpdate(rawData, existing) : rawData
+
+  const setClauses: string[] = ['"updatedAt" = $1']
+  const values: unknown[] = [new Date().toISOString()]
+
+  for (const [field, type] of Object.entries(config.fields)) {
+    if (field in prepared && prepared[field] !== undefined) {
+      values.push(coerceFieldValue(type, prepared[field]))
+      setClauses.push(`"${field}" = $${values.length}`)
+    }
+  }
+
+  values.push(id)
+  const res = await query<Record<string, unknown>>(
+    `UPDATE ${config.table} SET ${setClauses.join(', ')} WHERE id = $${values.length} RETURNING *`,
+    values,
+  )
+
+  if (res.rows.length === 0) return null
+  const [doc] = await populateRelations(res.rows, config.relations, depth)
+  return doc
+}
+
+export async function deleteDocById(slug: CollectionSlug, id: string) {
+  const config = COLLECTIONS[slug]
+  const res = await query<Record<string, unknown>>(
+    `DELETE FROM ${config.table} WHERE id = $1 RETURNING *`,
+    [id],
+  )
+  return res.rows[0] ?? null
+}
+
+function checkAccess(
+  slug: CollectionSlug,
+  action: AccessAction,
+  req: NextRequest,
+): { user: AuthUser } | { response: NextResponse } {
+  const user = getUserFromRequest(req)
+  if (!user) {
+    return {
+      response: NextResponse.json({ error: 'Unauthorized', message: 'Please log in' }, { status: 401 }),
+    }
+  }
+  const allowed = COLLECTIONS[slug].access[action]
+  if (!allowed.includes(user.role)) {
+    return {
+      response: NextResponse.json({ error: 'Forbidden', message: 'Access denied' }, { status: 403 }),
+    }
+  }
+  return { user }
+}
+
+export function requireAuth(req: NextRequest, allowedRoles?: UserRole[]) {
+  const user = getUserFromRequest(req)
+  if (!user) {
+    return {
+      response: NextResponse.json({ error: 'Unauthorized', message: 'Please log in' }, { status: 401 }),
+    }
+  }
+  if (allowedRoles && !allowedRoles.includes(user.role)) {
+    return {
+      response: NextResponse.json({ error: 'Forbidden', message: 'Access denied' }, { status: 403 }),
+    }
+  }
+  return { user }
+}
+
+export function createCollectionHandlers(slug: CollectionSlug) {
+  return {
+    async GET(req: NextRequest) {
+      const auth = checkAccess(slug, 'read', req)
+      if ('response' in auth) return auth.response
+
+      try {
+        const params = parseQueryParams(req.nextUrl.searchParams)
+        const result = await findDocs(slug, params)
+        return NextResponse.json(result)
+      } catch (err) {
+        console.error(`GET /api/${slug} failed:`, err)
+        return NextResponse.json(
+          { error: err instanceof Error ? err.message : 'Database error' },
+          { status: 500 },
+        )
+      }
+    },
+
+    async POST(req: NextRequest) {
+      const auth = checkAccess(slug, 'create', req)
+      if ('response' in auth) return auth.response
+
+      try {
+        const body = (await req.json()) as Record<string, unknown>
+        const depthRaw = req.nextUrl.searchParams.get('depth')
+        const depth = depthRaw !== null ? Math.max(0, parseInt(depthRaw, 10) || 0) : 1
+        const doc = await createDoc(slug, body, depth)
+        return NextResponse.json({ doc, message: 'Created successfully' }, { status: 201 })
+      } catch (err) {
+        console.error(`POST /api/${slug} failed:`, err)
+        return NextResponse.json(
+          { error: err instanceof Error ? err.message : 'Failed to create record' },
+          { status: 400 },
+        )
+      }
+    },
+  }
+}
+
+export function createItemHandlers(slug: CollectionSlug) {
+  const handleUpdate = async (
+    req: NextRequest,
+    context: { params: Promise<{ id: string }> },
+  ) => {
+    const auth = checkAccess(slug, 'update', req)
+    if ('response' in auth) return auth.response
+
+    try {
+      const { id } = await context.params
+      const body = (await req.json()) as Record<string, unknown>
+      const depthRaw = req.nextUrl.searchParams.get('depth')
+      const depth = depthRaw !== null ? Math.max(0, parseInt(depthRaw, 10) || 0) : 1
+      const doc = await updateDocById(slug, id, body, depth)
+      if (!doc) {
+        return NextResponse.json({ error: 'Not found' }, { status: 404 })
+      }
+      return NextResponse.json({ doc, message: 'Updated successfully' })
+    } catch (err) {
+      console.error(`PATCH /api/${slug}/[id] failed:`, err)
+      return NextResponse.json(
+        { error: err instanceof Error ? err.message : 'Failed to update record' },
+        { status: 400 },
+      )
+    }
+  }
+
+  return {
+    async GET(req: NextRequest, context: { params: Promise<{ id: string }> }) {
+      const auth = checkAccess(slug, 'read', req)
+      if ('response' in auth) return auth.response
+
+      try {
+        const { id } = await context.params
+        const depthRaw = req.nextUrl.searchParams.get('depth')
+        const depth = depthRaw !== null ? Math.max(0, parseInt(depthRaw, 10) || 0) : 1
+        const doc = await findDocById(slug, id, depth)
+        if (!doc) {
+          return NextResponse.json({ error: 'Not found' }, { status: 404 })
+        }
+        return NextResponse.json(doc)
+      } catch (err) {
+        console.error(`GET /api/${slug}/[id] failed:`, err)
+        return NextResponse.json(
+          { error: err instanceof Error ? err.message : 'Failed to fetch record' },
+          { status: 500 },
+        )
+      }
+    },
+
+    PATCH: handleUpdate,
+    PUT: handleUpdate,
+
+    async DELETE(req: NextRequest, context: { params: Promise<{ id: string }> }) {
+      const auth = checkAccess(slug, 'delete', req)
+      if ('response' in auth) return auth.response
+
+      try {
+        const { id } = await context.params
+        const doc = await deleteDocById(slug, id)
+        if (!doc) {
+          return NextResponse.json({ error: 'Not found' }, { status: 404 })
+        }
+        return NextResponse.json({ doc, id, message: 'Deleted successfully' })
+      } catch (err) {
+        console.error(`DELETE /api/${slug}/[id] failed:`, err)
+        return NextResponse.json(
+          { error: err instanceof Error ? err.message : 'Failed to delete record' },
+          { status: 400 },
+        )
+      }
+    },
+  }
+}

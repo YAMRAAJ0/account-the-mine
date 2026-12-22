@@ -1,0 +1,76 @@
+import { NextResponse, type NextRequest } from 'next/server'
+import { query } from '@/lib/db'
+import { hashPassword, type UserRole } from '@/lib/auth'
+import { requireAuth } from '@/lib/collections'
+
+export async function GET(req: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const auth = requireAuth(req, ['admin'])
+  if ('response' in auth) return auth.response
+
+  const { id } = await context.params
+  const res = await query(
+    `SELECT id, email, role, "createdAt", "updatedAt" FROM users WHERE id = $1 LIMIT 1`,
+    [id],
+  )
+  if (res.rows.length === 0) {
+    return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  }
+  return NextResponse.json(res.rows[0])
+}
+
+export async function PATCH(req: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const auth = requireAuth(req, ['admin'])
+  if ('response' in auth) return auth.response
+
+  try {
+    const { id } = await context.params
+    const body = (await req.json()) as { email?: string; password?: string; role?: UserRole }
+    const sets: string[] = ['"updatedAt" = $1']
+    const values: unknown[] = [new Date().toISOString()]
+
+    if (body.email) {
+      values.push(body.email.trim().toLowerCase())
+      sets.push(`email = $${values.length}`)
+    }
+    if (body.role) {
+      values.push(body.role)
+      sets.push(`role = $${values.length}`)
+    }
+    if (body.password) {
+      values.push(hashPassword(body.password))
+      sets.push(`password_hash = $${values.length}`)
+    }
+
+    values.push(id)
+    const res = await query(
+      `UPDATE users SET ${sets.join(', ')} WHERE id = $${values.length}
+       RETURNING id, email, role, "createdAt", "updatedAt"`,
+      values,
+    )
+    if (res.rows.length === 0) {
+      return NextResponse.json({ error: 'Not found' }, { status: 404 })
+    }
+    return NextResponse.json({ doc: res.rows[0], message: 'User updated' })
+  } catch (err) {
+    console.error('PATCH /api/users/[id] failed:', err)
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Failed to update user' },
+      { status: 400 },
+    )
+  }
+}
+
+export async function DELETE(req: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const auth = requireAuth(req, ['admin'])
+  if ('response' in auth) return auth.response
+
+  const { id } = await context.params
+  const res = await query(
+    `DELETE FROM users WHERE id = $1 RETURNING id, email, role`,
+    [id],
+  )
+  if (res.rows.length === 0) {
+    return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  }
+  return NextResponse.json({ doc: res.rows[0], id, message: 'User deleted' })
+}
