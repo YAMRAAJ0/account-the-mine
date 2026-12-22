@@ -1,4 +1,5 @@
 import React from 'react'
+import { Inter } from 'next/font/google'
 import './styles.css'
 import 'bootstrap/dist/css/bootstrap.min.css'
 import { getCurrentUser } from '@/lib/auth'
@@ -7,9 +8,16 @@ import Navbar from './Navbar/Navbar'
 import { ExpenseProvider } from './expense/context/ExpenseContext'
 import { AuthProvider } from './Context/AuthContext'
 
+const inter = Inter({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  display: 'swap',
+  variable: '--font-inter',
+})
+
 export const metadata = {
-  description: '',
-  title: 'JODHPUR MINES',
+  description: 'Financial Ledger & Cash Management System for Jodhpur Mines',
+  title: 'Jodhpur Mines — Financial Ledger',
 }
 
 export const dynamic = 'force-dynamic'
@@ -18,12 +26,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const user = await getCurrentUser()
 
   return (
-    <html lang="en" className="dark">
-      <body>
+    <html lang="en" className={inter.variable}>
+      <body className={`${inter.className} app-body antialiased`}>
         {user ? (
           <AuthProvider>
             <Navbar />
-            <main className="flex-1">
+            <main className="app-main page-enter">
               <ExpenseProvider>{children}</ExpenseProvider>
             </main>
           </AuthProvider>

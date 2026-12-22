@@ -1,5 +1,5 @@
 'use client';
-import React, { useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faClipboard } from '@fortawesome/free-solid-svg-icons';
@@ -30,8 +30,7 @@ const ViewExpense = () => {
     error,
     itemsPerPage,
     setAllExpenses,
-    setFilteredExpenses,
-    setError
+    setError,
   } = useExpense();
 
   const [showModal, setShowModal] = useState(false);
@@ -41,48 +40,81 @@ const ViewExpense = () => {
   const [transactionToDelete, setTransactionToDelete] = useState(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
 
-  const handleSearch = (e) => setSearchTerm(e.target.value);
+  const handleSearch = useCallback(
+    (e) => {
+      setSearchTerm(e.target.value);
+      setCurrentPage(1);
+    },
+    [setSearchTerm],
+  );
 
-  const handleView = (expense) => {
-    const total = expense.addExpenseItems?.reduce((sum, i) => sum + (i.amount || 0), 0) || 0;
-    const remaining = (expense.initialBalanceAmount || 0) - total;
+  const handleView = useCallback((expense) => {
+    const total = expense.addExpenseItems?.reduce((sum, i) => sum + (Number(i.amount) || 0), 0) || 0;
+    const remaining = (Number(expense.initialBalanceAmount) || 0) - total;
     setSelectedExpense({ ...expense, totalExpense: total, remainingAmount: remaining });
     setShowModal(true);
-  };
+  }, []);
 
-  const handleCheckedChange = (expense) => {
-    setCheckedExpenses((prev) => {
-      const exists = prev.find((e) => e.id === expense.id);
-      if (exists) return prev.filter((e) => e.id !== expense.id);
-      const total = expense.addExpenseItems?.reduce((sum, i) => sum + (i.amount || 0), 0) || 0;
-      const remaining = (expense.initialBalanceAmount || 0) - total;
-      return [...prev, { ...expense, totalExpense: total, remainingAmount: remaining }];
-    });
-  };
+  const handleCheckedChange = useCallback(
+    (expense) => {
+      setCheckedExpenses((prev) => {
+        const exists = prev.find((e) => e.id === expense.id);
+        if (exists) return prev.filter((e) => e.id !== expense.id);
+        const total = expense.addExpenseItems?.reduce((sum, i) => sum + (Number(i.amount) || 0), 0) || 0;
+        const remaining = (Number(expense.initialBalanceAmount) || 0) - total;
+        return [...prev, { ...expense, totalExpense: total, remainingAmount: remaining }];
+      });
+    },
+    [setCheckedExpenses],
+  );
 
-  const handleDelete = async () => {
+  const handleDelete = useCallback(async () => {
+    if (!transactionToDelete) return;
     try {
       const res = await axios.delete(`/api/expense/${transactionToDelete.id}`);
       if (res.status === 200) {
-        setAllExpenses(prev => prev.filter(exp => exp.id !== transactionToDelete.id));
-        setFilteredExpenses(prev => prev.filter(exp => exp.id !== transactionToDelete.id));
+        const deletedId = transactionToDelete.id;
+        setAllExpenses((prev) => prev.filter((exp) => exp.id !== deletedId));
         setShowDeleteModal(false);
+        setTransactionToDelete(null);
       }
     } catch {
       setError('Failed to delete transaction.');
     }
-  };
+  }, [transactionToDelete, setAllExpenses, setError]);
 
-  const confirmDelete = (exp) => {
+  const confirmDelete = useCallback((exp) => {
     setTransactionToDelete(exp);
     setShowDeleteModal(true);
-  };
+  }, []);
 
-  const currentItems = filteredExpenses.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
+  const handleCancelDelete = useCallback(() => {
+    setShowDeleteModal(false);
+    setTransactionToDelete(null);
+  }, []);
+
+  const handleAccountClick = useCallback(
+    (type) => {
+      setSelectedAccount(type);
+      setCurrentPage(1);
+    },
+    [setSelectedAccount],
   );
-  const totalPages = Math.ceil(filteredExpenses.length / itemsPerPage);
+
+  const clearAccountFilter = useCallback(() => {
+    setSelectedAccount(null);
+    setCurrentPage(1);
+  }, [setSelectedAccount]);
+
+  const currentItems = useMemo(() => {
+    const start = (currentPage - 1) * itemsPerPage;
+    return filteredExpenses.slice(start, start + itemsPerPage);
+  }, [filteredExpenses, currentPage, itemsPerPage]);
+
+  const totalPages = useMemo(
+    () => Math.max(1, Math.ceil(filteredExpenses.length / itemsPerPage)),
+    [filteredExpenses.length, itemsPerPage],
+  );
 
   if (loading || userRole === null) return <Loading />;
 
@@ -96,15 +128,15 @@ const ViewExpense = () => {
   }
 
   return (
-    <div className="pt-16 px-4 max-w-7xl mx-auto">
-      <Account expense={allExpenses} onAccountClick={(type) => setSelectedAccount(type)} />
+    <div className="ui-page page-enter">
+      <Account expense={allExpenses} onAccountClick={handleAccountClick} />
       <Header
         router={router}
         checkedExpenses={checkedExpenses}
         setShowCheckedModal={setShowCheckedModal}
         searchTerm={searchTerm}
         handleSearch={handleSearch}
-        clearAccountFilter={() => setSelectedAccount(null)}
+        clearAccountFilter={clearAccountFilter}
         selectedAccount={selectedAccount}
       />
 
@@ -114,7 +146,7 @@ const ViewExpense = () => {
         </div>
       )}
 
-      <div className="overflow-x-auto bg-white shadow rounded-lg mt-4">
+      <div className="ui-card overflow-hidden mt-4">
         <Table
           currentItems={currentItems}
           router={router}
@@ -147,7 +179,7 @@ const ViewExpense = () => {
       <Delete
         transaction={transactionToDelete}
         showDeleteModal={showDeleteModal}
-        handleCancelDelete={() => setShowDeleteModal(false)}
+        handleCancelDelete={handleCancelDelete}
         handleDelete={handleDelete}
       />
     </div>

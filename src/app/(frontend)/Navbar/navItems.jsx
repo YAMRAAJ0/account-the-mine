@@ -24,6 +24,10 @@ const navItems = {
       title: "Cash Management",
       href: "/account"
     },
+    {
+      title: "Access Control",
+      href: "/access-control"
+    },
   ],
 
   manager: [

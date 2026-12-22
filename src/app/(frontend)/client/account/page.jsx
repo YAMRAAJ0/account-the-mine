@@ -1,124 +1,134 @@
-"use client";
-import React, { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import axios from "axios";
-import { FaEye, FaSearch, FaClipboard, FaAngleLeft, FaAngleRight } from "react-icons/fa";
-import { DeleteComponent, EditComponent, ViewComponent, AddComponent } from "../../components/button";
-import { formatDate, formatTime } from "../../components/dateformate";
+'use client';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import axios from 'axios';
+import { FaEye, FaSearch, FaUsers, FaAngleLeft, FaAngleRight, FaTimes } from 'react-icons/fa';
+import { DeleteComponent, EditComponent, AddComponent } from '../../components/button';
+import { formatDate, formatTime } from '../../components/dateformate';
+
+const ITEMS_PER_PAGE = 10;
 
 const ViewClientAccount = () => {
   const router = useRouter();
   const [userRole, setUserRole] = useState(null);
   const [allAccounts, setAllAccounts] = useState([]);
-  const [filteredAccounts, setFilteredAccounts] = useState([]);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchTerm, setSearchTerm] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [selectedAccount, setSelectedAccount] = useState(null);
-  const itemsPerPage = 10;
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
   const [accountToConfirmDelete, setAccountToConfirmDelete] = useState(null);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState('');
 
   useEffect(() => {
-    const userData = localStorage.getItem("user");
+    const userData = localStorage.getItem('user');
     if (userData) {
       try {
         const parsed = JSON.parse(userData);
         setUserRole(parsed.role);
-        if (!["admin", "manager", "staff"].includes(parsed.role)) {
-          setError("You do not have permission. Redirecting...");
+        if (!['admin', 'manager', 'staff'].includes(parsed.role)) {
+          setError('You do not have permission. Redirecting...');
           setTimeout(() => {
             localStorage.clear();
-            router.push("/api/logout");
+            router.push('/api/logout');
           }, 1500);
         }
       } catch {
-        setError("Login again.");
+        setError('Login again.');
       }
     } else {
-      setUserRole("unauthorized");
+      setUserRole('unauthorized');
+      setLoading(false);
+    }
+  }, [router]);
+
+  const fetchAccounts = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await axios.get('/api/client-accounts?limit=10000');
+      setAllAccounts(res.data.docs || []);
+    } catch {
+      setError('Failed to fetch client accounts.');
+    } finally {
+      setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    const fetchAccounts = async () => {
-      if (["admin", "manager", "staff"].includes(userRole)) {
-        setLoading(true);
-        try {
-          const res = await axios.get("/api/client-accounts?limit=10000");
-          setAllAccounts(res.data.docs);
-          setFilteredAccounts(res.data.docs);
-        } catch {
-          setError("Failed to fetch client accounts.");
-        } finally {
-          setLoading(false);
-        }
-      }
-    };
-    fetchAccounts();
-  }, [userRole]);
-
-  const handleSearch = (e) => {
-    const value = e.target.value.toLowerCase();
-    setSearchTerm(value);
-    setCurrentPage(1);
-    setFilteredAccounts(allAccounts.filter((acc) =>
-      acc.clientName?.toLowerCase().includes(value)
-    ));
-  };
-
-  const deleteAccount = async (id) => {
-    try {
-      await axios.delete(`/api/client-accounts/${id}`);
-      const updated = allAccounts.filter((acc) => acc.id !== id);
-      setAllAccounts(updated);
-      setFilteredAccounts(updated.filter((acc) =>
-        acc.clientName?.toLowerCase().includes(searchTerm)
-      ));
-      setMessage("Account deleted successfully.");
-    } catch {
-      setMessage("Failed to delete account.");
-    } finally {
-      setAccountToConfirmDelete(null);
-      setTimeout(() => setMessage(""), 3000);
+    if (['admin', 'manager', 'staff'].includes(userRole)) {
+      fetchAccounts();
     }
-  };
+  }, [userRole, fetchAccounts]);
 
-  const confirmDelete = (acc) => {
-    setAccountToConfirmDelete(acc);
-    setMessage(`Are you sure you want to delete "${acc.clientName}"?`);
-  };
+  const filteredAccounts = useMemo(() => {
+    const query = searchTerm.trim().toLowerCase();
+    if (!query) return allAccounts;
+    return allAccounts.filter(
+      (acc) =>
+        acc.clientName?.toLowerCase().includes(query) ||
+        acc.clientMobile?.toLowerCase().includes(query) ||
+        acc.query_license?.toLowerCase().includes(query),
+    );
+  }, [allAccounts, searchTerm]);
 
-  const cancelDelete = () => {
-    setAccountToConfirmDelete(null);
-    setMessage("");
-  };
-
-  const handleView = (acc) => {
-    setSelectedAccount(acc);
-    setShowModal(true);
-  };
-
-  const currentItems = filteredAccounts.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
+  const totalPages = useMemo(
+    () => Math.max(1, Math.ceil(filteredAccounts.length / ITEMS_PER_PAGE)),
+    [filteredAccounts.length],
   );
 
-  const totalPages = Math.ceil(filteredAccounts.length / itemsPerPage);
+  const currentItems = useMemo(() => {
+    const start = (currentPage - 1) * ITEMS_PER_PAGE;
+    return filteredAccounts.slice(start, start + ITEMS_PER_PAGE);
+  }, [filteredAccounts, currentPage]);
 
-  const renderPagination = () => {
-    let pages = [];
+  const handleSearch = useCallback((e) => {
+    setSearchTerm(e.target.value);
+    setCurrentPage(1);
+  }, []);
+
+  const deleteAccount = useCallback(async (id) => {
+    try {
+      await axios.delete(`/api/client-accounts/${id}`);
+      setAllAccounts((prev) => prev.filter((acc) => acc.id !== id));
+      setMessage('Account deleted successfully.');
+    } catch {
+      setMessage('Failed to delete account.');
+    } finally {
+      setAccountToConfirmDelete(null);
+      setTimeout(() => setMessage(''), 3000);
+    }
+  }, []);
+
+  const confirmDelete = useCallback((acc) => {
+    setAccountToConfirmDelete(acc);
+    setMessage(`Are you sure you want to delete "${acc.clientName}"?`);
+  }, []);
+
+  const cancelDelete = useCallback(() => {
+    setAccountToConfirmDelete(null);
+    setMessage('');
+  }, []);
+
+  const handleView = useCallback((acc) => {
+    setSelectedAccount(acc);
+    setShowModal(true);
+  }, []);
+
+  const closeModal = useCallback(() => setShowModal(false), []);
+
+  const paginationButtons = useMemo(() => {
+    const pages = [];
+    if (totalPages <= 1) return pages;
     if (currentPage > 1) {
       pages.push(
         <button
           key="prev"
-          className="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300 flex items-center gap-1"
-          onClick={() => setCurrentPage(currentPage - 1)}
+          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition"
+          onClick={() => setCurrentPage((p) => p - 1)}
         >
           <FaAngleLeft /> Prev
-        </button>
+        </button>,
       );
     }
     for (let i = 1; i <= totalPages; i++) {
@@ -126,11 +136,15 @@ const ViewClientAccount = () => {
         pages.push(
           <button
             key={i}
-            className={`px-3 py-1 rounded ${i === currentPage ? "bg-gray-800 text-white" : "bg-gray-200 hover:bg-gray-300"}`}
+            className={`min-w-[36px] rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
+              i === currentPage
+                ? 'bg-slate-900 text-white shadow-sm'
+                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+            }`}
             onClick={() => setCurrentPage(i)}
           >
             {i}
-          </button>
+          </button>,
         );
       }
     }
@@ -138,160 +152,194 @@ const ViewClientAccount = () => {
       pages.push(
         <button
           key="next"
-          className="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300 flex items-center gap-1"
-          onClick={() => setCurrentPage(currentPage + 1)}
+          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition"
+          onClick={() => setCurrentPage((p) => p + 1)}
         >
           Next <FaAngleRight />
-        </button>
+        </button>,
       );
     }
-    return <div className="flex flex-wrap gap-2 justify-center my-3">{pages}</div>;
-  };
+    return pages;
+  }, [currentPage, totalPages]);
 
   if (loading || userRole === null) {
     return (
-      <div className="flex justify-center items-center h-screen">
-        <div className="animate-spin border-t-2 border-gray-900 rounded-full w-6 h-6"></div>
-        <p className="ml-2">Loading...</p>
+      <div className="flex flex-col items-center justify-center py-24 text-slate-500">
+        <div className="h-7 w-7 animate-spin rounded-full border-2 border-slate-300 border-t-slate-900 mb-3" />
+        <p className="text-sm font-medium m-0">Loading client accounts...</p>
       </div>
     );
   }
 
-  if (!["admin", "manager", "staff"].includes(userRole)) {
+  if (!['admin', 'manager', 'staff'].includes(userRole)) {
     return (
-      <div className="text-center mt-5 text-red-600 font-bold flex items-center justify-center gap-2">
-        <FaClipboard /> {error}
+      <div className="ui-page">
+        <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-center font-semibold text-red-700">
+          {error}
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="pt-20 px-4">
-      {/* Top Bar */}
-      <div className="flex flex-col md:flex-row items-center justify-between mb-4 gap-4">
-        <h4 className="flex items-center gap-2 font-bold text-lg">
-          <FaClipboard /> View All Client's Accounts
-        </h4>
-        <div className="flex items-center border rounded w-full md:w-1/3">
-          <FaSearch className="mx-2 text-gray-500" />
-          <input
-            type="text"
-            className="flex-1 p-2 outline-none"
-            placeholder="Search by Name, Mobile, License"
-            value={searchTerm}
-            onChange={handleSearch}
-          />
+    <div className="ui-page page-enter">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+        <div className="flex items-center gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-sm">
+            <FaUsers className="w-5 h-5" />
+          </div>
+          <div>
+            <h1 className="text-xl font-extrabold tracking-tight text-slate-900 m-0">Client Accounts</h1>
+            <p className="text-xs text-slate-500 m-0">{filteredAccounts.length} registered clients</p>
+          </div>
         </div>
-        <AddComponent router={router} route="/client/account/add" title="Add Client"/>
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
+          <div className="ui-search w-full sm:w-72">
+            <FaSearch className="text-slate-400 shrink-0" />
+            <input
+              type="text"
+              placeholder="Search name, mobile, license..."
+              value={searchTerm}
+              onChange={handleSearch}
+            />
+          </div>
+          <AddComponent router={router} route="/client/account/add" title="Add Client" />
+        </div>
       </div>
 
-      {/* Alerts */}
+      {/* Inline Alert */}
       {message && (
-        <div className={`p-3 rounded mb-4 ${accountToConfirmDelete ? "bg-yellow-100 text-yellow-800" :
-          message.includes("success") ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"}`}>
-          <div className="flex flex-col md:flex-row items-center justify-between gap-3">
-            <p className="font-bold">{message}</p>
-            {accountToConfirmDelete && (
-              <div className="flex gap-2">
-                <button
-                  className="bg-red-600 text-white px-3 py-1 rounded"
-                  onClick={() => deleteAccount(accountToConfirmDelete.id)}
-                >
-                  Confirm
-                </button>
-                <button
-                  className="border border-gray-400 px-3 py-1 rounded"
-                  onClick={cancelDelete}
-                >
-                  Cancel
-                </button>
-              </div>
-            )}
-          </div>
+        <div
+          className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border p-4 mb-5 text-sm font-medium ${
+            accountToConfirmDelete
+              ? 'border-amber-200 bg-amber-50 text-amber-800'
+              : message.includes('success')
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+              : 'border-red-200 bg-red-50 text-red-700'
+          }`}
+        >
+          <span>{message}</span>
+          {accountToConfirmDelete && (
+            <div className="flex gap-2 shrink-0">
+              <button
+                className="rounded-lg bg-red-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-red-700 transition"
+                onClick={() => deleteAccount(accountToConfirmDelete.id)}
+              >
+                Confirm Delete
+              </button>
+              <button
+                className="rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+                onClick={cancelDelete}
+              >
+                Cancel
+              </button>
+            </div>
+          )}
         </div>
       )}
 
-      {/* Table */}
-      <div className="overflow-x-auto">
-        <table className="w-full border text-center">
-          <thead className="bg-gray-800 text-white">
-            <tr>
-              <th>S.No</th>
-              <th>Name</th>
-              <th>Mobile</th>
-              <th>Query License</th>
-              <th>Village</th>
-              <th>Date</th>
-              <th>Time</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {currentItems.length > 0 ? (
-              currentItems.map((acc, i) => (
-                <tr key={acc.id} className="border-t">
-                  <td className="px-2 pt-1">{(currentPage - 1) * itemsPerPage + i + 1}</td>
-                  <td className="px-2 pt-1">{acc.clientName}</td>
-                  <td className="px-2 pt-1">{acc.clientMobile}</td>
-                  <td className="px-2 pt-1">{acc.query_license}</td>
-                  <td className="px-2 pt-1">{acc.near_village}</td>
-                  <td className="px-2 pt-1">{formatDate(acc.clientCreatedAt)}</td>
-                  <td className="px-2 pt-1">{formatTime(acc.clientCreatedAt)}</td>
-                  <td>
-                    <div className="flex justify-center gap-2">
-                      <button
-                        className="border px-2 py-1 rounded text-blue-600"
-                        onClick={() => handleView(acc)}
-                      >
-                        <FaEye />
-                      </button>
-                      <EditComponent router={router} route="/client/account/edit" id={acc.id} />
-                      <DeleteComponent confirmDelete={confirmDelete} transaction={acc} />
-                    </div>
+      {/* Table Card */}
+      <div className="ui-card overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <th className="px-4 py-3.5 text-center">#</th>
+                <th className="px-4 py-3.5">Client Name</th>
+                <th className="px-4 py-3.5">Mobile</th>
+                <th className="px-4 py-3.5">Query License</th>
+                <th className="px-4 py-3.5">Village</th>
+                <th className="px-4 py-3.5">Created</th>
+                <th className="px-4 py-3.5 text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 text-sm">
+              {currentItems.length > 0 ? (
+                currentItems.map((acc, i) => (
+                  <tr key={acc.id} className="hover:bg-slate-50/80 transition-colors">
+                    <td className="px-4 py-3.5 text-center text-slate-400 font-medium">
+                      {(currentPage - 1) * ITEMS_PER_PAGE + i + 1}
+                    </td>
+                    <td className="px-4 py-3.5 font-semibold text-slate-900 capitalize">{acc.clientName}</td>
+                    <td className="px-4 py-3.5 text-slate-600">{acc.clientMobile || '—'}</td>
+                    <td className="px-4 py-3.5">
+                      {acc.query_license ? (
+                        <span className="ui-pill bg-slate-100 text-slate-700">{acc.query_license}</span>
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3.5 text-slate-600 capitalize">{acc.near_village || '—'}</td>
+                    <td className="px-4 py-3.5 whitespace-nowrap">
+                      <span className="text-slate-700 font-medium">{formatDate(acc.clientCreatedAt)}</span>
+                      <span className="block text-xs text-slate-400">{formatTime(acc.clientCreatedAt)}</span>
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <div className="flex items-center justify-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleView(acc)}
+                          title="View Details"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-600 hover:text-white hover:border-sky-600 transition-all duration-150"
+                        >
+                          <FaEye className="w-3.5 h-3.5" />
+                        </button>
+                        <EditComponent router={router} route="/client/account/edit" id={acc.id} />
+                        <DeleteComponent confirmDelete={confirmDelete} transaction={acc} />
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={7} className="px-4 py-12 text-center text-slate-400">
+                    No client accounts found.
                   </td>
                 </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan="8" className="text-gray-500 font-bold py-4">
-                  No results found.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
-      {/* Pagination */}
-      {renderPagination()}
+      {paginationButtons.length > 0 && (
+        <div className="flex flex-wrap items-center justify-center gap-2 mt-6">{paginationButtons}</div>
+      )}
 
-      {/* Modal */}
-      {showModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center p-4">
-          <div className="bg-white rounded shadow-lg w-full max-w-3xl p-6 relative">
-            <button
-              className="absolute top-2 right-2 text-gray-500 hover:text-black"
-              onClick={() => setShowModal(false)}
-            >
-              ✕
-            </button>
-            <h2 className="text-lg font-bold mb-4">Client Account Details</h2>
-            {selectedAccount && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                <p><strong>Name:</strong> {selectedAccount.clientName}</p>
-                <p><strong>Mobile:</strong> {selectedAccount.clientMobile}</p>
-                <p><strong>Query License:</strong> {selectedAccount.query_license}</p>
-                <p><strong>Mining License:</strong> {selectedAccount.mining_license || "NA"}</p>
-                <p><strong>Village:</strong> {selectedAccount.near_village}</p>
-                <p><strong>Tehsil:</strong> {selectedAccount.tehsil || "NA"}</p>
-                <p><strong>District:</strong> {selectedAccount.district || "NA"}</p>
-                <p><strong>State:</strong> {selectedAccount.state || "NA"}</p>
-                <p><strong>Country:</strong> {selectedAccount.country || "NA"}</p>
-                <p className="md:col-span-2">
-                  <strong>Created At:</strong> {formatDate(selectedAccount.clientCreatedAt)} {formatTime(selectedAccount.clientCreatedAt)}
-                </p>
-              </div>
-            )}
+      {/* Details Modal */}
+      {showModal && selectedAccount && (
+        <div className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-sm flex justify-center items-center p-4">
+          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-2xl p-6 relative page-enter">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+              <h2 className="text-lg font-bold text-slate-900 m-0">Client Account Details</h2>
+              <button
+                onClick={closeModal}
+                className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"
+              >
+                <FaTimes />
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+              {[
+                ['Name', selectedAccount.clientName],
+                ['Mobile', selectedAccount.clientMobile || 'NA'],
+                ['Query License', selectedAccount.query_license || 'NA'],
+                ['Mining License', selectedAccount.mining_license || 'NA'],
+                ['Village', selectedAccount.near_village || 'NA'],
+                ['Tehsil', selectedAccount.tehsil || 'NA'],
+                ['District', selectedAccount.district || 'NA'],
+                ['State', selectedAccount.state || 'NA'],
+                ['Country', selectedAccount.country || 'NA'],
+                ['Created At', `${formatDate(selectedAccount.clientCreatedAt)} ${formatTime(selectedAccount.clientCreatedAt)}`],
+              ].map(([label, val]) => (
+                <div key={label} className="rounded-xl bg-slate-50 border border-slate-100 p-3">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 m-0">{label}</p>
+                  <p className="text-sm font-semibold text-slate-800 mt-0.5 mb-0 capitalize">{val}</p>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}

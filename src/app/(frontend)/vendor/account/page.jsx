@@ -1,226 +1,237 @@
-"use client";
-import React, { useEffect, useState } from "react";
-import { FaEye, FaSearch, FaClipboard, FaAngleLeft, FaAngleRight } from "react-icons/fa";
-import axios from "axios";
-import { useRouter } from "next/navigation";
-import { DeleteComponent, EditComponent, AddComponent } from "../../components/button";
-import { formatDate, formatTime } from "../../components/dateformate";
+'use client';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { FaEye, FaSearch, FaTruck, FaAngleLeft, FaAngleRight, FaTimes } from 'react-icons/fa';
+import axios from 'axios';
+import { useRouter } from 'next/navigation';
+import { DeleteComponent, EditComponent, AddComponent } from '../../components/button';
+import { formatDate, formatTime } from '../../components/dateformate';
+
+const ITEMS_PER_PAGE = 10;
 
 const ViewVendorAccount = () => {
   const router = useRouter();
-
   const [userRole, setUserRole] = useState(null);
   const [allVendorAccounts, setAllVendorAccounts] = useState([]);
-  const [filteredVendorAccounts, setFilteredVendorAccounts] = useState([]);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [selectedVendorAccount, setSelectedVendorAccount] = useState(null);
   const [vendorToConfirmDelete, setVendorToConfirmDelete] = useState(null);
-  const [message, setMessage] = useState("");
-
-  const itemsPerPage = 10;
+  const [message, setMessage] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
-    const userData = localStorage.getItem("user");
+    const userData = localStorage.getItem('user');
     if (userData) {
       try {
         const parsed = JSON.parse(userData);
         setUserRole(parsed.role);
-        if (!["admin", "manager", "staff"].includes(parsed.role)) {
-          setError("You do not have permission to access this page. Redirecting...");
+        if (!['admin', 'manager', 'staff'].includes(parsed.role)) {
+          setError('You do not have permission to access this page. Redirecting...');
           setTimeout(() => {
             localStorage.clear();
-            router.push("/api/logout");
+            router.push('/api/logout');
           }, 1500);
-        } else {
-          setLoading(false);
         }
       } catch {
-        setError("Login again.");
+        setError('Login again.');
       }
+    } else {
+      setLoading(false);
     }
   }, [router]);
 
+  const fetchVendors = useCallback(async () => {
+    setLoading(true);
+    try {
+      const response = await axios.get('/api/vendor?limit=10000');
+      setAllVendorAccounts(response.data.docs || []);
+    } catch {
+      setError('Failed to load vendor accounts. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
-    if (["admin", "manager", "staff"].includes(userRole)) {
-      const fetchVendors = async () => {
-        setLoading(true);
-        try {
-          const response = await axios.get("/api/vendor?limit=10000");
-          const data = response.data.docs || [];
-          setAllVendorAccounts(data);
-          setFilteredVendorAccounts(data);
-        } catch {
-          setError("Failed to load vendor accounts. Please try again.");
-        } finally {
-          setLoading(false);
-        }
-      };
+    if (['admin', 'manager', 'staff'].includes(userRole)) {
       fetchVendors();
     }
-  }, [userRole]);
+  }, [userRole, fetchVendors]);
 
-  const handleSearch = (e) => {
-    const value = e.target.value.toLowerCase();
-    setSearchTerm(value);
-    setCurrentPage(1);
-    const filtered = allVendorAccounts.filter(
+  const filteredVendorAccounts = useMemo(() => {
+    const query = searchTerm.trim().toLowerCase();
+    if (!query) return allVendorAccounts;
+    return allVendorAccounts.filter(
       (vendor) =>
-        vendor.vendorName?.toLowerCase().includes(value) ||
-        vendor.vendorMobile?.includes(value) ||
-        vendor.query_license?.toLowerCase().includes(value) ||
-        vendor.mining_license?.toLowerCase().includes(value)
+        vendor.vendorName?.toLowerCase().includes(query) ||
+        vendor.vendorMobile?.includes(query) ||
+        vendor.query_license?.toLowerCase().includes(query) ||
+        vendor.mining_license?.toLowerCase().includes(query),
     );
-    setFilteredVendorAccounts(filtered);
-  };
+  }, [allVendorAccounts, searchTerm]);
 
-  const confirmDelete = (vendor) => {
-    setVendorToConfirmDelete(vendor);
-    setMessage(`Are you sure you want to delete the account for "${vendor.vendorName}"?`);
-  };
-
-  const cancelDelete = () => {
-    setVendorToConfirmDelete(null);
-    setMessage("");
-  };
-
-  const deleteVendorAccount = async (vendorId) => {
-    try {
-      await axios.delete(`/api/vendor/${vendorId}`);
-      const updatedAll = allVendorAccounts.filter((v) => v.id !== vendorId);
-      setAllVendorAccounts(updatedAll);
-      setFilteredVendorAccounts(updatedAll);
-      setMessage("Vendor account deleted successfully.");
-    } catch (error) {
-      console.error("Error deleting vendor:", error);
-      setMessage("Failed to delete vendor account. Please try again.");
-    } finally {
-      setVendorToConfirmDelete(null);
-      setTimeout(() => setMessage(""), 3000);
-    }
-  };
-
-  const handleView = (vendor) => {
-    setSelectedVendorAccount(vendor);
-    setShowModal(true);
-  };
-
-  const totalPages = Math.ceil(filteredVendorAccounts.length / itemsPerPage);
-  const currentVendors = filteredVendorAccounts.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
+  const totalPages = useMemo(
+    () => Math.max(1, Math.ceil(filteredVendorAccounts.length / ITEMS_PER_PAGE)),
+    [filteredVendorAccounts.length],
   );
 
-  const renderPagination = () => {
+  const currentVendors = useMemo(() => {
+    const start = (currentPage - 1) * ITEMS_PER_PAGE;
+    return filteredVendorAccounts.slice(start, start + ITEMS_PER_PAGE);
+  }, [filteredVendorAccounts, currentPage]);
+
+  const handleSearch = useCallback((e) => {
+    setSearchTerm(e.target.value);
+    setCurrentPage(1);
+  }, []);
+
+  const confirmDelete = useCallback((vendor) => {
+    setVendorToConfirmDelete(vendor);
+    setMessage(`Are you sure you want to delete "${vendor.vendorName}"?`);
+  }, []);
+
+  const cancelDelete = useCallback(() => {
+    setVendorToConfirmDelete(null);
+    setMessage('');
+  }, []);
+
+  const deleteVendorAccount = useCallback(async (vendorId) => {
+    try {
+      await axios.delete(`/api/vendor/${vendorId}`);
+      setAllVendorAccounts((prev) => prev.filter((v) => v.id !== vendorId));
+      setMessage('Vendor account deleted successfully.');
+    } catch (err) {
+      console.error('Error deleting vendor:', err);
+      setMessage('Failed to delete vendor account. Please try again.');
+    } finally {
+      setVendorToConfirmDelete(null);
+      setTimeout(() => setMessage(''), 3000);
+    }
+  }, []);
+
+  const handleView = useCallback((vendor) => {
+    setSelectedVendorAccount(vendor);
+    setShowModal(true);
+  }, []);
+
+  const closeModal = useCallback(() => setShowModal(false), []);
+
+  const paginationButtons = useMemo(() => {
     const pages = [];
+    if (totalPages <= 1) return pages;
     if (currentPage > 1) {
       pages.push(
         <button
           key="prev"
-          onClick={() => setCurrentPage(currentPage - 1)}
-          className="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300"
+          onClick={() => setCurrentPage((p) => p - 1)}
+          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition"
         >
           <FaAngleLeft /> Prev
-        </button>
+        </button>,
       );
     }
-
     for (let i = 1; i <= totalPages; i++) {
       if (i === 1 || i === totalPages || Math.abs(i - currentPage) <= 1) {
         pages.push(
           <button
             key={i}
             onClick={() => setCurrentPage(i)}
-            className={`px-3 py-1 rounded ${
-              i === currentPage ? "bg-blue-600 text-white" : "bg-gray-200 hover:bg-gray-300"
+            className={`min-w-[36px] rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
+              i === currentPage
+                ? 'bg-slate-900 text-white shadow-sm'
+                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
             }`}
           >
             {i}
-          </button>
+          </button>,
         );
       }
     }
-
     if (currentPage < totalPages) {
       pages.push(
         <button
           key="next"
-          onClick={() => setCurrentPage(currentPage + 1)}
-          className="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300"
+          onClick={() => setCurrentPage((p) => p + 1)}
+          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition"
         >
           Next <FaAngleRight />
-        </button>
+        </button>,
       );
     }
-
-    return <div className="flex flex-wrap gap-2 justify-center my-3">{pages}</div>;
-  };
+    return pages;
+  }, [currentPage, totalPages]);
 
   if (loading || userRole === null) {
     return (
-      <div className="flex justify-center items-center h-screen">
-        <div className="animate-spin border-t-2 border-blue-600 border-solid rounded-full w-6 h-6 mr-2"></div>
-        <p>Loading...</p>
+      <div className="flex flex-col items-center justify-center py-24 text-slate-500">
+        <div className="h-7 w-7 animate-spin rounded-full border-2 border-slate-300 border-t-slate-900 mb-3" />
+        <p className="text-sm font-medium m-0">Loading vendor accounts...</p>
       </div>
     );
   }
 
-  if (!["admin", "manager", "staff"].includes(userRole)) {
+  if (!['admin', 'manager', 'staff'].includes(userRole)) {
     return (
-      <div className="text-center mt-5 p-4 bg-red-100 text-red-700 rounded">
-        <FaClipboard className="inline-block mr-2" />
-        {error}
+      <div className="ui-page">
+        <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-center font-semibold text-red-700">
+          {error}
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="pt-16 px-4 max-w-7xl mx-auto">
+    <div className="ui-page page-enter">
       {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-4">
-        <h4 className="flex items-center font-bold text-lg">
-          <FaClipboard className="mr-2" /> View All Vendor's Accounts
-        </h4>
-        <div className="flex items-center border rounded overflow-hidden w-full md:w-1/3">
-          <span className="px-3 bg-gray-100 border-r">
-            <FaSearch />
-          </span>
-          <input
-            type="text"
-            placeholder="Search by Name, Mobile, License"
-            value={searchTerm}
-            onChange={handleSearch}
-            className="w-full p-2 outline-none"
-          />
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+        <div className="flex items-center gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-500 text-slate-950 shadow-sm">
+            <FaTruck className="w-5 h-5" />
+          </div>
+          <div>
+            <h1 className="text-xl font-extrabold tracking-tight text-slate-900 m-0">Vendor Accounts</h1>
+            <p className="text-xs text-slate-500 m-0">{filteredVendorAccounts.length} registered vendors</p>
+          </div>
         </div>
-        <AddComponent title="Add Vendor" router={router} route="/vendor/account/add" />
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
+          <div className="ui-search w-full sm:w-72">
+            <FaSearch className="text-slate-400 shrink-0" />
+            <input
+              type="text"
+              placeholder="Search name, mobile, license..."
+              value={searchTerm}
+              onChange={handleSearch}
+            />
+          </div>
+          <AddComponent title="Add Vendor" router={router} route="/vendor/account/add" />
+        </div>
       </div>
 
-      {/* Alerts */}
+      {/* Inline Alert */}
       {message && (
         <div
-          className={`p-3 rounded shadow mb-4 ${
+          className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border p-4 mb-5 text-sm font-medium ${
             vendorToConfirmDelete
-              ? "bg-yellow-100 text-yellow-800"
-              : message.toLowerCase().includes("success")
-              ? "bg-green-100 text-green-800"
-              : "bg-red-100 text-red-800"
+              ? 'border-amber-200 bg-amber-50 text-amber-800'
+              : message.toLowerCase().includes('success')
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+              : 'border-red-200 bg-red-50 text-red-700'
           }`}
         >
-          <p className="font-bold">{message}</p>
+          <span>{message}</span>
           {vendorToConfirmDelete && (
-            <div className="flex gap-2 mt-2">
+            <div className="flex gap-2 shrink-0">
               <button
-                className="bg-red-600 text-white px-3 py-1 rounded hover:bg-red-700"
+                className="rounded-lg bg-red-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-red-700 transition"
                 onClick={() => deleteVendorAccount(vendorToConfirmDelete.id)}
               >
-                Confirm
+                Confirm Delete
               </button>
               <button
-                className="bg-gray-200 px-3 py-1 rounded hover:bg-gray-300"
+                className="rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
                 onClick={cancelDelete}
               >
                 Cancel
@@ -230,73 +241,94 @@ const ViewVendorAccount = () => {
         </div>
       )}
 
-      {/* Table */}
-      <div className="overflow-x-auto border rounded">
-        <table className="w-full text-center">
-          <thead className="bg-gray-800 text-white">
-            <tr>
-              <th className="px-4 py-2">S.No</th>
-              <th className="px-4 py-2">Name</th>
-              <th className="px-4 py-2">Mobile</th>
-              <th className="px-4 py-2">Nearby Village</th>
-              <th className="px-4 py-2">Date</th>
-              <th className="px-4 py-2">Time</th>
-              <th className="px-4 py-2">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {currentVendors.length > 0 ? (
-              currentVendors.map((vendor, index) => (
-                <tr key={vendor.id} className="border-b">
-                  <td className="px-4 py-2">{(currentPage - 1) * itemsPerPage + index + 1}</td>
-                  <td className="px-4 py-2">{vendor.vendorName || "N/A"}</td>
-                  <td className="px-4 py-2">{vendor.vendorMobile || "N/A"}</td>
-                  <td className="px-4 py-2">{vendor.near_village || "NA"}</td>
-                  <td className="px-4 py-2">{formatDate(vendor.createdAt)}</td>
-                  <td className="px-4 py-2">{formatTime(vendor.createdAt)}</td>
-                  <td className="px-4 py-2 flex justify-center gap-2">
-                    <EditComponent router={router} route="/vendor/account/edit" id={vendor.id} />
-                    <button
-                      onClick={() => handleView(vendor)}
-                      className="bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600"
-                    >
-                      <FaEye />
-                    </button>
-                    <DeleteComponent confirmDelete={confirmDelete} transaction={vendor} />
+      {/* Table Card */}
+      <div className="ui-card overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <th className="px-4 py-3.5 text-center">#</th>
+                <th className="px-4 py-3.5">Vendor Name</th>
+                <th className="px-4 py-3.5">Mobile</th>
+                <th className="px-4 py-3.5">Nearby Village</th>
+                <th className="px-4 py-3.5">Created</th>
+                <th className="px-4 py-3.5 text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 text-sm">
+              {currentVendors.length > 0 ? (
+                currentVendors.map((vendor, index) => (
+                  <tr key={vendor.id} className="hover:bg-slate-50/80 transition-colors">
+                    <td className="px-4 py-3.5 text-center text-slate-400 font-medium">
+                      {(currentPage - 1) * ITEMS_PER_PAGE + index + 1}
+                    </td>
+                    <td className="px-4 py-3.5 font-semibold text-slate-900 capitalize">{vendor.vendorName || 'N/A'}</td>
+                    <td className="px-4 py-3.5 text-slate-600">{vendor.vendorMobile || 'N/A'}</td>
+                    <td className="px-4 py-3.5 text-slate-600 capitalize">{vendor.near_village || 'NA'}</td>
+                    <td className="px-4 py-3.5 whitespace-nowrap">
+                      <span className="text-slate-700 font-medium">{formatDate(vendor.createdAt)}</span>
+                      <span className="block text-xs text-slate-400">{formatTime(vendor.createdAt)}</span>
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <div className="flex items-center justify-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleView(vendor)}
+                          title="View Details"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-600 hover:text-white hover:border-sky-600 transition-all duration-150"
+                        >
+                          <FaEye className="w-3.5 h-3.5" />
+                        </button>
+                        <EditComponent router={router} route="/vendor/account/edit" id={vendor.id} />
+                        <DeleteComponent confirmDelete={confirmDelete} transaction={vendor} />
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={6} className="px-4 py-12 text-center text-slate-400">
+                    No vendor accounts found.
                   </td>
                 </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan="7" className="px-4 py-6 text-gray-500 font-bold">
-                  No Vendor Accounts Found.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
-      {renderPagination()}
+      {paginationButtons.length > 0 && (
+        <div className="flex flex-wrap items-center justify-center gap-2 mt-6">{paginationButtons}</div>
+      )}
 
-      {/* Modal */}
+      {/* Details Modal */}
       {showModal && selectedVendorAccount && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center p-4">
-          <div className="bg-white rounded shadow-lg max-w-lg w-full p-6">
-            <div className="flex justify-between items-center border-b pb-2 mb-4">
-              <h3 className="font-bold text-lg">Vendor Account Details</h3>
-              <button onClick={() => setShowModal(false)} className="text-gray-500 hover:text-black">
-                ✕
+        <div className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-sm flex justify-center items-center p-4">
+          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg p-6 page-enter">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+              <h3 className="font-bold text-lg text-slate-900 m-0">Vendor Account Details</h3>
+              <button
+                onClick={closeModal}
+                className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"
+              >
+                <FaTimes />
               </button>
             </div>
-            <div className="space-y-2">
-              <p><strong>Name:</strong> {selectedVendorAccount.vendorName}</p>
-              <p><strong>Mobile:</strong> {selectedVendorAccount.vendorMobile}</p>
-              <p><strong>Nearby Village:</strong> {selectedVendorAccount.near_village || "NA"}</p>
-              <p><strong>District:</strong> {selectedVendorAccount.district || "NA"}</p>
-              <p><strong>State:</strong> {selectedVendorAccount.state || "NA"}</p>
-              <p><strong>Country:</strong> {selectedVendorAccount.country || "NA"}</p>
-              <p><strong>Created At:</strong> {formatDate(selectedVendorAccount.createdAt)} {formatTime(selectedVendorAccount.createdAt)}</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+              {[
+                ['Name', selectedVendorAccount.vendorName],
+                ['Mobile', selectedVendorAccount.vendorMobile],
+                ['Village', selectedVendorAccount.near_village || 'NA'],
+                ['District', selectedVendorAccount.district || 'NA'],
+                ['State', selectedVendorAccount.state || 'NA'],
+                ['Country', selectedVendorAccount.country || 'NA'],
+                ['Created At', `${formatDate(selectedVendorAccount.createdAt)} ${formatTime(selectedVendorAccount.createdAt)}`],
+              ].map(([label, val]) => (
+                <div key={label} className="rounded-xl bg-slate-50 border border-slate-100 p-3">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 m-0">{label}</p>
+                  <p className="text-sm font-semibold text-slate-800 mt-0.5 mb-0 capitalize">{val}</p>
+                </div>
+              ))}
             </div>
           </div>
         </div>

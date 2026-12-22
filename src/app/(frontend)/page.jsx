@@ -1,90 +1,115 @@
-"use client";
-import React, { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { cardData } from "./dashboarddata";
-import { Spinner } from "react-bootstrap"; 
+'use client';
+import React, { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { cardData } from './dashboarddata';
+import { FaArrowRight, FaShieldAlt } from 'react-icons/fa';
+
+const ACCENT_STYLES = [
+  'bg-indigo-50 text-indigo-600 border-indigo-100',
+  'bg-amber-50 text-amber-600 border-amber-100',
+  'bg-emerald-50 text-emerald-600 border-emerald-100',
+  'bg-sky-50 text-sky-600 border-sky-100',
+  'bg-rose-50 text-rose-600 border-rose-100',
+  'bg-slate-100 text-slate-700 border-slate-200',
+];
 
 const Dashboard = () => {
-  const router = useRouter();
-  const [role, setRole] = useState("");
-  const [loadingCardIndex, setLoadingCardIndex] = useState(null);
+  const [user, setUser] = useState(null);
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const user = localStorage.getItem("user");
-      if (user) {
-        const parsed = JSON.parse(user);
-        setRole(parsed?.role || "");
-      }
-    }
+    try {
+      const stored = localStorage.getItem('user');
+      if (stored) setUser(JSON.parse(stored));
+    } catch {}
   }, []);
 
-  const handleClick = (path, index) => {
-    setLoadingCardIndex(index);
-    setTimeout(() => {
-      router.push(path);
-    }, 500); 
-  };
+  const role = user?.role || '';
+  const username = useMemo(() => (user?.email ? user.email.split('@')[0] : 'there'), [user]);
+  const cards = useMemo(() => cardData[role] || [], [role]);
 
-  const renderCards = (items) =>
-    items.map((item, i) => (
-      <div
-        key={i}
-        className="w-1/2 md:w-1/3 lg:w-1/4 p-3"
+  const greeting = useMemo(() => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
+  }, []);
 
-        onClick={() => handleClick(item.path, i)}
-      >
-   <div
-  className={`backdrop-blur-md bg-white/10 border border-white/20 shadow-lg rounded-2xl p-6 text-center transition-transform duration-300 hover:scale-105 hover:shadow-2xl cursor-pointer min-h-[220px] flex flex-col justify-center ${item.textColor || ""}`}
-  style={{ backgroundColor: item.customBg || "rgba(22, 14, 14, 0.62)" }}
->
+  return (
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 page-enter">
+      {/* Hero Banner */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-7 sm:p-9 text-white shadow-lg mb-8">
+        <div
+          className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-amber-500/20 blur-3xl pointer-events-none"
+        />
+        <div
+          className="absolute -left-20 -bottom-24 h-64 w-64 rounded-full bg-indigo-500/20 blur-3xl pointer-events-none"
+        />
 
-          {loadingCardIndex === i ? (
-            <div className="flex flex-col items-center justify-center h-32">
-              <Spinner animation="border" variant="light" />
-              <p className="mt-2 text-sm text-gray-200">Loading...</p>
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-xs font-semibold text-amber-300 mb-3">
+              <FaShieldAlt className="text-[11px]" />
+              {role ? `${role.toUpperCase()} WORKSPACE` : 'LEDGER WORKSPACE'}
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight m-0 capitalize">
+              {greeting}, {username}
+            </h1>
+            <p className="text-slate-300 text-sm sm:text-base mt-1.5 mb-0">
+              Manage accounts, cash ledgers, transactions, and expenses from one place.
+            </p>
+          </div>
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="rounded-2xl bg-white/10 border border-white/15 px-4 py-2.5 text-center">
+              <p className="text-[11px] uppercase tracking-wider text-slate-300 m-0">Modules</p>
+              <p className="text-xl font-bold text-amber-400 m-0">{cards.length}</p>
             </div>
-          ) : (
-            <div className="flex flex-col items-center space-y-2">
-              <div className="text-4xl">{item.icon}</div>
-              <h3 className="text-xl font-semibold tracking-wide">{item.title}</h3>
-              <p className="text-md font-medium opacity-80">{item.text}</p>
+            <div className="rounded-2xl bg-white/10 border border-white/15 px-4 py-2.5 text-center">
+              <p className="text-[11px] uppercase tracking-wider text-slate-300 m-0">Today</p>
+              <p className="text-sm font-semibold text-white m-0">
+                {new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
+              </p>
             </div>
-          )}
-        </div>
-      </div>
-    ));
-
-    return (
-      <div
-      className="relative pt-12 bg-cover bg-center text-white min-h-screen"
-      style={{
-        backgroundImage: `url('/login.jpeg')`
-      }}
-    >
-        <div className="absolute inset-0 bg-black bg-opacity-50 z-0"></div>
-    
-        <div className="relative z-10 text-center py-10">
-          <h2
-            className="text-4xl font-extrabold tracking-wide drop-shadow-2xl px-4 py-2 inline-block"
-            style={{
-              color: '#FFD700',
-              textShadow: '2px 2px 4px #000',
-              transform: 'translateY(2px)',
-            }}
-          >
-            JODHPUR MINES
-          </h2>
-        </div>
-    
-        <div className="relative z-10 max-w-7xl mx-auto px-4 pb-10">
-          <div className="flex flex-wrap -mx-3 justify-center">
-            {renderCards(cardData[role] || [])}
           </div>
         </div>
       </div>
-    );
-    
+
+      {/* Section Header */}
+      <div className="flex items-center justify-between mb-4">
+        <h2 className="text-base font-bold text-slate-800 m-0">Quick Access</h2>
+        <span className="text-xs text-slate-500">Click any module to open instantly</span>
+      </div>
+
+      {/* Module Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        {cards.map((item, i) => {
+          const accent = ACCENT_STYLES[i % ACCENT_STYLES.length];
+          return (
+            <Link
+              key={item.path + item.title}
+              href={item.path}
+              prefetch={false}
+              className="ui-dashboard-card group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 no-underline shadow-sm"
+            >
+              <div>
+                <div className={`mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl border ${accent} transition group-hover:scale-105 [&>svg]:w-7 [&>svg]:h-7`}>
+                  {item.icon}
+                </div>
+                <h3 className="text-lg font-bold text-slate-900 m-0 group-hover:text-indigo-700 transition">
+                  {item.title}
+                </h3>
+                <p className="text-sm text-slate-500 mt-1.5 mb-0">{item.text}</p>
+              </div>
+
+              <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-slate-500 group-hover:text-indigo-600 transition">
+                <span>Open module</span>
+                <FaArrowRight className="transition-transform group-hover:translate-x-1" />
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+    </div>
+  );
 };
 
 export default Dashboard;

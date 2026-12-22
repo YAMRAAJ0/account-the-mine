@@ -1,13 +1,78 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --surface-bg: #f4f6fb;
+  --surface-card: #ffffff;
+  --surface-muted: #f8fafc;
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --brand-dark: #0f172a;
+  --brand-accent: #f59e0b;
+  --brand-accent-hover: #d97706;
+  --brand-indigo: #4f46e5;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.06);
+  --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.12);
+  --radius-sm: 0.5rem;
+  --radius-md: 0.875rem;
+  --radius-lg: 1.125rem;
+}
 
+html {
+  scroll-behavior: smooth;
+}
 
-/* Add this to your global CSS (e.g. styles/globals.css) */
-/* NProgress styles */
+.app-body {
+  background-color: var(--surface-bg);
+  color: var(--text-primary);
+  font-family: var(--font-inter), 'Inter', system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+.app-main {
+  min-height: 100vh;
+  padding-top: 4.5rem;
+  padding-bottom: 2.5rem;
+}
+
+@keyframes pageFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-enter {
+  animation: pageFadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Smooth modern scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* NProgress top loading bar */
 #nprogress {
   pointer-events: none;
   position: fixed;
@@ -18,30 +83,197 @@
 }
 
 #nprogress .bar {
-  background: #000000; /* Red color */
+  background: linear-gradient(90deg, #f59e0b, #4f46e5);
   position: fixed;
   z-index: 9999;
   top: 0;
   left: 0;
   width: 100%;
   height: 3px;
-  transition: width 0.5s ease;
+  transition: width 0.35s ease;
 }
 
 #nprogress .peg {
   display: block;
   position: absolute;
-  right: 0px;
+  right: 0;
   width: 100px;
   height: 100%;
-  box-shadow: 0 0 10px #ff4757, 0 0 5px #ff4757;
+  box-shadow: 0 0 12px #f59e0b, 0 0 6px #4f46e5;
   opacity: 1;
-  transform: rotate(3deg) translate(0px, -4px);
+  transform: rotate(3deg) translate(0, -4px);
 }
 
+/* Global polished Bootstrap surfaces so legacy pages also look modern */
+.card {
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: var(--radius-md) !important;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
 
+.table {
+  border-color: var(--border-subtle);
+}
 
-/* globals.css or inside <style jsx global> block if using module */
+.table thead th {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  background-color: #f8fafc !important;
+  border-bottom: 1px solid var(--border-subtle) !important;
+  padding: 0.875rem 0.75rem !important;
+}
+
+.table tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+.table tbody td {
+  padding: 0.8rem 0.75rem !important;
+  vertical-align: middle;
+  border-color: #f1f5f9;
+  font-size: 0.9rem;
+}
+
+.table-hover tbody tr:hover {
+  background-color: #f8fafc !important;
+}
+
+.form-control,
+.form-select {
+  border-radius: var(--radius-sm) !important;
+  border-color: var(--border-subtle) !important;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  font-size: 0.925rem;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--brand-indigo) !important;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12) !important;
+}
+
+.input-group-text {
+  background-color: #f8fafc !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-muted) !important;
+}
+
+.btn {
+  border-radius: var(--radius-sm) !important;
+  font-weight: 500;
+  transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.modal-content {
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: var(--radius-lg) !important;
+  box-shadow: var(--shadow-lg) !important;
+  overflow: hidden;
+}
+
+.modal-header {
+  border-bottom: 1px solid #f1f5f9 !important;
+  padding: 1.1rem 1.4rem !important;
+}
+
+.modal-footer {
+  border-top: 1px solid #f1f5f9 !important;
+  padding: 0.9rem 1.4rem !important;
+}
+
+.alert {
+  border-radius: var(--radius-md) !important;
+  border-width: 1px !important;
+}
+
+/* Reusable modern page helpers */
+.ui-page {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem;
+}
+
+.ui-card {
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.ui-stat-card {
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: 1.1rem 1.25rem;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ui-stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.ui-search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.65rem;
+  padding: 0.5rem 0.85rem;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.ui-search:focus-within {
+  border-color: var(--brand-indigo);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+}
+
+.ui-search input {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+.ui-search input::placeholder {
+  color: #94a3b8;
+}
+
+.ui-dashboard-card {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.22s ease;
+}
+
+.ui-dashboard-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 28px rgba(15, 23, 42, 0.08);
+  border-color: #cbd5e1;
+}
+
+.ui-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 @media (max-width: 768px) {
   .scale-container {
     transform: scale(0.33);
@@ -56,84 +288,20 @@
   }
 }
 
-
-
-.dark-mode {
-  background-color: #121212 !important;
-  color: #f8f9fa !important;
-}
-
-.dark-mode .bg-white {
-  background-color: #2c2c2c !important;
-}
-
-.dark-mode .text-dark {
-  color: #f8f9fa !important;
-}
-
-.login-container {
-  background-color: #121212;
-}
-
 .login-box {
   max-width: 100%;
 }
 
 .ledger-button {
-  background-color: #ffc107;
-  color: #000;
-  font-weight: 600;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #0f172a;
+  font-weight: 700;
   border: none;
-  transition: all 0.3s ease-in-out;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
 }
 
 .ledger-button:hover {
-  background-color: #e0a800;
-  color: #fff;
-}
-
-/* Login page CSS */
-.login-container {
-  min-height: 100vh;
-  max-width: 100%;
-  padding: 20px;
-  background: linear-gradient(to bottom right, #393838ba, #f3f3f331);
-}
-
-.login-box {
-  background-color: #2a5298;
-  box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
-}
-
-.ledger-button {
-  background-color: #f5a623;
-  border: none;
-  font-weight: bold;
-  color: black;
-}
-
-.ledger-button:hover {
-  background-color: #e0a800;
-}
-
-/* Dashboard page CSS */
-.dashboard-card {
-  height: 220px;
-  /* Fixed height */
-  cursor: pointer;
-  transition: transform 0.2s ease;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.dashboard-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
-}
-
-.dashboard-card .card-body {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  filter: brightness(1.05);
+  box-shadow: 0 8px 20px rgba(245, 158, 11, 0.3);
+  transform: translateY(-1px);
 }

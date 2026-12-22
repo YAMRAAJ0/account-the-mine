@@ -1,14 +1,14 @@
-"use client";
+'use client';
 
-import { useEffect, useState } from "react";
-import { Spinner } from "react-bootstrap";
-import { FaTrash, FaEye, FaPlus } from "react-icons/fa";
-import { PencilSquare } from "react-bootstrap-icons";
+import React, { memo, useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { FaTrash, FaEye, FaPlus } from 'react-icons/fa';
+import { PencilSquare } from 'react-bootstrap-icons';
 
 const useUserRole = () => {
   const [role, setRole] = useState(null);
   useEffect(() => {
-    const user = localStorage.getItem("user");
+    const user = localStorage.getItem('user');
     if (user) {
       try {
         setRole(JSON.parse(user)?.role || null);
@@ -18,84 +18,69 @@ const useUserRole = () => {
   return role;
 };
 
-export const DeleteComponent = ({ confirmDelete, transaction }) => {
+export const DeleteComponent = memo(function DeleteComponent({ confirmDelete, transaction }) {
   const role = useUserRole();
-  if (!role || !(role === "admin" || role === "manager")) return null;
+  const handleClick = useCallback(() => confirmDelete(transaction), [confirmDelete, transaction]);
+  if (!role || !(role === 'admin' || role === 'manager')) return null;
 
   return (
     <button
-      onClick={() => confirmDelete(transaction)}
-      className="bg-red-600 hover:bg-red-700 text-white p-2 rounded transition-colors"
+      type="button"
+      onClick={handleClick}
+      title="Delete"
+      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-600 hover:text-white hover:border-red-600 transition-all duration-150"
     >
-      <FaTrash />
+      <FaTrash className="w-3.5 h-3.5" />
     </button>
   );
-};
+});
 
-export const EditComponent = ({ router, route, id }) => {
+export const EditComponent = memo(function EditComponent({ router, route, id }) {
   const role = useUserRole();
-  if (!role || !(role === "admin" || role === "manager" || role === "staff"))
-    return null;
+  const handleClick = useCallback(() => router.push(`${route}/${id}`), [router, route, id]);
+  if (!role || !(role === 'admin' || role === 'manager' || role === 'staff')) return null;
 
   return (
     <button
-      onClick={() => router.push(`${route}/${id}`)}
-      className="bg-yellow-500 hover:bg-yellow-600 text-white p-2 rounded transition-colors"
+      type="button"
+      onClick={handleClick}
+      title="Edit"
+      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-500 hover:text-white hover:border-amber-500 transition-all duration-150"
     >
-      <PencilSquare />
+      <PencilSquare className="w-3.5 h-3.5" />
     </button>
   );
-};
+});
 
-export const ViewComponent = ({ router, route, id }) => {
+export const ViewComponent = memo(function ViewComponent({ router, route, id }) {
   const role = useUserRole();
-  if (!role || !(role === "admin" || role === "manager" || role === "staff"))
-    return null;
+  const handleClick = useCallback(() => router.push(`${route}/${id}`), [router, route, id]);
+  if (!role || !(role === 'admin' || role === 'manager' || role === 'staff')) return null;
 
   return (
     <button
-      onClick={() => router.push(`${route}/${id}`)}
-      className="bg-blue-500 hover:bg-blue-600 text-white p-2 rounded transition-colors"
+      type="button"
+      onClick={handleClick}
+      title="View"
+      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-600 hover:text-white hover:border-sky-600 transition-all duration-150"
     >
-      <FaEye />
+      <FaEye className="w-3.5 h-3.5" />
     </button>
   );
-};
+});
 
-export const AddComponent = ({ router, route, title }) => {
+export const AddComponent = memo(function AddComponent({ route, title }) {
   const role = useUserRole();
-  const [isLoading, setIsLoading] = useState(false);
-
-  if (!role || !(role === "admin" || role === "manager" || role === "staff")) return null;
-
-  const handleAddClick = async () => {
-    setIsLoading(true);
-    
-    // Small delay so UI can update before navigation
-    setTimeout(() => {
-      router.push(route);
-    }, 500);
-  };
+  if (!role || !(role === 'admin' || role === 'manager' || role === 'staff')) return null;
 
   return (
-    <button 
-      className={`bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 w-full md:w-auto transition-all duration-200 ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}`} 
-      onClick={handleAddClick}
-      disabled={isLoading}
+    <Link
+      href={route}
+      prefetch={false}
+      className="inline-flex w-full md:w-auto items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white no-underline shadow-sm hover:bg-slate-800 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 whitespace-nowrap"
     >
-      {isLoading ? (
-        <>
-          <Spinner 
-            animation="border" 
-            role="status" 
-            className="me-2" 
-            style={{ width: '1rem', height: '1rem' }}
-          />
-          Loading...
-        </>
-      ) : (
-        title
-      )}
-    </button>
+      <FaPlus className="w-3 h-3 text-amber-400" />
+      {title}
+    </Link>
   );
-};
+});

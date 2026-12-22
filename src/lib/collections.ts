@@ -2,6 +2,7 @@ import crypto from 'node:crypto'
 import { NextResponse, type NextRequest } from 'next/server'
 import { query } from './db'
 import { getUserFromRequest, type AuthUser, type UserRole } from './auth'
+import { hasPermission } from './permissions'
 
 export type CollectionSlug =
   | 'account'
@@ -520,19 +521,31 @@ export async function findDocs(slug: CollectionSlug, params: FindParams = {}) {
   const sortCol = getAllowedColumn(config, sortField) || '"createdAt"'
   const orderSql = `ORDER BY ${sortCol} ${isDesc ? 'DESC' : 'ASC'}`
 
-  const countRes = await query<{ count: string }>(
-    `SELECT COUNT(*)::text AS count FROM ${config.table} ${whereSql}`,
-    values,
-  )
-  const totalDocs = parseInt(countRes.rows[0]?.count ?? '0', 10)
-
   const dataValues = [...values, limit, offset]
-  const rowsRes = await query<Record<string, unknown>>(
-    `SELECT * FROM ${config.table} ${whereSql} ${orderSql} LIMIT $${dataValues.length - 1} OFFSET $${dataValues.length}`,
+  const rowsRes = await query<Record<string, unknown> & { __total_count?: string }>(
+    `SELECT *, COUNT(*) OVER()::text AS __total_count FROM ${config.table} ${whereSql} ${orderSql} LIMIT $${dataValues.length - 1} OFFSET $${dataValues.length}`,
     dataValues,
   )
 
-  const docs = await populateRelations(rowsRes.rows, config.relations, depth)
+  let totalDocs = 0
+  const cleanedRows = rowsRes.rows.map((row) => {
+    if (row.__total_count !== undefined) {
+      totalDocs = parseInt(row.__total_count, 10) || 0
+    }
+    const { __total_count: _ignored, ...rest } = row
+    void _ignored
+    return rest
+  })
+
+  if (cleanedRows.length === 0 && offset > 0) {
+    const countRes = await query<{ count: string }>(
+      `SELECT COUNT(*)::text AS count FROM ${config.table} ${whereSql}`,
+      values,
+    )
+    totalDocs = parseInt(countRes.rows[0]?.count ?? '0', 10)
+  }
+
+  const docs = await populateRelations(cleanedRows, config.relations, depth)
   const totalPages = Math.max(1, Math.ceil(totalDocs / limit))
   const hasPrevPage = page > 1
   const hasNextPage = page < totalPages
@@ -632,19 +645,19 @@ export async function deleteDocById(slug: CollectionSlug, id: string) {
   return res.rows[0] ?? null
 }
 
-function checkAccess(
+async function checkAccess(
   slug: CollectionSlug,
   action: AccessAction,
   req: NextRequest,
-): { user: AuthUser } | { response: NextResponse } {
+): Promise<{ user: AuthUser } | { response: NextResponse }> {
   const user = getUserFromRequest(req)
   if (!user) {
     return {
       response: NextResponse.json({ error: 'Unauthorized', message: 'Please log in' }, { status: 401 }),
     }
   }
-  const allowed = COLLECTIONS[slug].access[action]
-  if (!allowed.includes(user.role)) {
+  const allowed = await hasPermission(user.role, slug, action)
+  if (!allowed) {
     return {
       response: NextResponse.json({ error: 'Forbidden', message: 'Access denied' }, { status: 403 }),
     }
@@ -670,7 +683,7 @@ export function requireAuth(req: NextRequest, allowedRoles?: UserRole[]) {
 export function createCollectionHandlers(slug: CollectionSlug) {
   return {
     async GET(req: NextRequest) {
-      const auth = checkAccess(slug, 'read', req)
+      const auth = await checkAccess(slug, 'read', req)
       if ('response' in auth) return auth.response
 
       try {
@@ -687,7 +700,7 @@ export function createCollectionHandlers(slug: CollectionSlug) {
     },
 
     async POST(req: NextRequest) {
-      const auth = checkAccess(slug, 'create', req)
+      const auth = await checkAccess(slug, 'create', req)
       if ('response' in auth) return auth.response
 
       try {
@@ -712,7 +725,7 @@ export function createItemHandlers(slug: CollectionSlug) {
     req: NextRequest,
     context: { params: Promise<{ id: string }> },
   ) => {
-    const auth = checkAccess(slug, 'update', req)
+    const auth = await checkAccess(slug, 'update', req)
     if ('response' in auth) return auth.response
 
     try {
@@ -736,7 +749,7 @@ export function createItemHandlers(slug: CollectionSlug) {
 
   return {
     async GET(req: NextRequest, context: { params: Promise<{ id: string }> }) {
-      const auth = checkAccess(slug, 'read', req)
+      const auth = await checkAccess(slug, 'read', req)
       if ('response' in auth) return auth.response
 
       try {
@@ -761,7 +774,7 @@ export function createItemHandlers(slug: CollectionSlug) {
     PUT: handleUpdate,
 
     async DELETE(req: NextRequest, context: { params: Promise<{ id: string }> }) {
-      const auth = checkAccess(slug, 'delete', req)
+      const auth = await checkAccess(slug, 'delete', req)
       if ('response' in auth) return auth.response
 
       try {

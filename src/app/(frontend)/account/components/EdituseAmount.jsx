@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo, useCallback } from 'react';
 import {
   FaRupeeSign,
   FaCalendarAlt,
@@ -10,7 +10,7 @@ import { Form, InputGroup, Button, Spinner, Card } from 'react-bootstrap';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faSave as faSaveIcon } from '@fortawesome/free-solid-svg-icons';
 
-export default function EditUseAmount({
+function EditUseAmount({
   expenseItems,
   updateExpense,
   removeSubExpense,
@@ -19,13 +19,15 @@ export default function EditUseAmount({
   saveChanges,
   saving,
 }) {
-  const removeExpenseItem = (index) => {
-    const updatedItems = [...expenseItems];
-    updatedItems.splice(index, 1);
-    updateExpense('main', '', '', '', 'items', updatedItems);
-  };
+  const removeExpenseItem = useCallback(
+    (index) => {
+      const updatedItems = [...expenseItems];
+      updatedItems.splice(index, 1);
+      updateExpense('main', '', '', '', 'items', updatedItems);
+    },
+    [expenseItems, updateExpense],
+  );
 
-  
   return (
     <div className="mt-4">
       <h3 className="mb-3">💰 Use Amount</h3>
@@ -42,9 +44,7 @@ export default function EditUseAmount({
                     type="number"
                     placeholder="Amount"
                     value={item.amount}
-                    onChange={(e) =>
-                      updateExpense('main', item.id, '', '', 'amount', e.target.value)
-                    }
+                    onChange={(e) => updateExpense('main', item.id, '', '', 'amount', e.target.value)}
                     required
                   />
                 </InputGroup>
@@ -55,9 +55,7 @@ export default function EditUseAmount({
                   <Form.Control
                     type="date"
                     value={item.date ? new Date(item.date).toISOString().split('T')[0] : ''}
-                    onChange={(e) =>
-                      updateExpense('main', item.id, '', '', 'date', e.target.value)
-                    }
+                    onChange={(e) => updateExpense('main', item.id, '', '', 'date', e.target.value)}
                     required
                   />
                 </InputGroup>
@@ -69,9 +67,7 @@ export default function EditUseAmount({
                     type="text"
                     placeholder="Description"
                     value={item.description}
-                    onChange={(e) =>
-                      updateExpense('main', item.id, '', '', 'description', e.target.value)
-                    }
+                    onChange={(e) => updateExpense('main', item.id, '', '', 'description', e.target.value)}
                     required
                   />
                   <Button
@@ -86,7 +82,7 @@ export default function EditUseAmount({
               </div>
             </div>
 
-            {item.subexpense.map((sub, subIndex) => (
+            {(item.subexpense || []).map((sub, subIndex) => (
               <Card className="mt-3 ms-3 border-start border-3 border-primary" key={sub.id}>
                 <Card.Body>
                   <h6 className="mb-3">Sub Amount #{subIndex + 1}</h6>
@@ -98,9 +94,7 @@ export default function EditUseAmount({
                           type="number"
                           placeholder="Sub Amount"
                           value={sub.amount}
-                          onChange={(e) =>
-                            updateExpense('sub', item.id, sub.id, '', 'amount', e.target.value)
-                          }
+                          onChange={(e) => updateExpense('sub', item.id, sub.id, '', 'amount', e.target.value)}
                           required
                         />
                       </InputGroup>
@@ -111,9 +105,7 @@ export default function EditUseAmount({
                         <Form.Control
                           type="date"
                           value={sub.date ? new Date(sub.date).toISOString().split('T')[0] : ''}
-                          onChange={(e) =>
-                            updateExpense('sub', item.id, sub.id, '', 'date', e.target.value)
-                          }
+                          onChange={(e) => updateExpense('sub', item.id, sub.id, '', 'date', e.target.value)}
                           required
                         />
                       </InputGroup>
@@ -125,9 +117,7 @@ export default function EditUseAmount({
                           type="text"
                           placeholder="Sub Description"
                           value={sub.description}
-                          onChange={(e) =>
-                            updateExpense('sub', item.id, sub.id, '', 'description', e.target.value)
-                          }
+                          onChange={(e) => updateExpense('sub', item.id, sub.id, '', 'description', e.target.value)}
                           required
                         />
                         <Button
@@ -142,12 +132,8 @@ export default function EditUseAmount({
                     </div>
                   </div>
 
-                  {/* Additional Amounts */}
-                  {sub.addExpense.map((add, addIndex) => (
-                    <Card
-                      className="mt-3 ms-3 border-start border-3 border-success"
-                      key={add.id}
-                    >
+                  {(sub.addExpense || []).map((add, addIndex) => (
+                    <Card className="mt-3 ms-3 border-start border-3 border-success" key={add.id}>
                       <Card.Body>
                         <h6>Additional #{addIndex + 1}</h6>
                         <div className="row g-3 align-items-center">
@@ -158,16 +144,7 @@ export default function EditUseAmount({
                                 type="number"
                                 placeholder="Additional Amount"
                                 value={add.amount}
-                                onChange={(e) =>
-                                  updateExpense(
-                                    'add',
-                                    item.id,
-                                    sub.id,
-                                    add.id,
-                                    'amount',
-                                    e.target.value
-                                  )
-                                }
+                                onChange={(e) => updateExpense('add', item.id, sub.id, add.id, 'amount', e.target.value)}
                                 required
                               />
                             </InputGroup>
@@ -178,16 +155,7 @@ export default function EditUseAmount({
                               <Form.Control
                                 type="date"
                                 value={add.date ? new Date(add.date).toISOString().split('T')[0] : ''}
-                                onChange={(e) =>
-                                  updateExpense(
-                                    'add',
-                                    item.id,
-                                    sub.id,
-                                    add.id,
-                                    'date',
-                                    e.target.value
-                                  )
-                                }
+                                onChange={(e) => updateExpense('add', item.id, sub.id, add.id, 'date', e.target.value)}
                                 required
                               />
                             </InputGroup>
@@ -199,16 +167,7 @@ export default function EditUseAmount({
                                 type="text"
                                 placeholder="Additional Description"
                                 value={add.description}
-                                onChange={(e) =>
-                                  updateExpense(
-                                    'add',
-                                    item.id,
-                                    sub.id,
-                                    add.id,
-                                    'description',
-                                    e.target.value
-                                  )
-                                }
+                                onChange={(e) => updateExpense('add', item.id, sub.id, add.id, 'description', e.target.value)}
                                 required
                               />
                               <Button
@@ -255,14 +214,7 @@ export default function EditUseAmount({
         </Button>
         <Button variant="primary" onClick={saveChanges} disabled={saving}>
           {saving ? (
-            <Spinner
-              as="span"
-              animation="border"
-              size="sm"
-              role="status"
-              aria-hidden="true"
-              className="me-2"
-            />
+            <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" className="me-2" />
           ) : (
             <FontAwesomeIcon icon={faSaveIcon} className="me-2" />
           )}
@@ -272,3 +224,5 @@ export default function EditUseAmount({
     </div>
   );
 }
+
+export default memo(EditUseAmount);

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo, useCallback } from 'react';
 import {
   FaRupeeSign,
   FaCalendarAlt,
@@ -10,7 +10,7 @@ import { Form, InputGroup, Button, Spinner, Card } from 'react-bootstrap';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faSave as faSaveIcon } from '@fortawesome/free-solid-svg-icons';
 
-export default function UseAmount({
+function UseAmount({
   expenseItems,
   updateExpense,
   removeSubExpense,
@@ -18,15 +18,18 @@ export default function UseAmount({
   addExpense,
   isSubmitting,
 }) {
-  const removeExpenseItem = (index) => {
-    const updatedItems = [...expenseItems];
-    updatedItems.splice(index, 1);
-    updateExpense('main', '', '', '', 'items', updatedItems);
-  };
+  const removeExpenseItem = useCallback(
+    (index) => {
+      const updatedItems = [...expenseItems];
+      updatedItems.splice(index, 1);
+      updateExpense('main', '', '', '', 'items', updatedItems);
+    },
+    [expenseItems, updateExpense],
+  );
 
   return (
     <>
-       <h3 className="mb-3">💰 Use Amount</h3>
+      <h3 className="mb-3">💰 Use Amount</h3>
       <div className="p-3 bg-light rounded shadow-sm">
         {expenseItems.map((item, index) => (
           <Card className="mb-4 shadow-sm" key={item.id}>
@@ -35,47 +38,35 @@ export default function UseAmount({
               <div className="row g-3 align-items-center">
                 <div className="col-md-4">
                   <InputGroup>
-                    <InputGroup.Text>
-                      <FaRupeeSign />
-                    </InputGroup.Text>
+                    <InputGroup.Text><FaRupeeSign /></InputGroup.Text>
                     <Form.Control
                       type="number"
                       placeholder="Amount"
                       value={item.amount}
-                      onChange={(e) =>
-                        updateExpense('main', item.id, '', '', 'amount', e.target.value)
-                      }
+                      onChange={(e) => updateExpense('main', item.id, '', '', 'amount', e.target.value)}
                       required
                     />
                   </InputGroup>
                 </div>
                 <div className="col-md-4">
                   <InputGroup>
-                    <InputGroup.Text>
-                      <FaCalendarAlt />
-                    </InputGroup.Text>
+                    <InputGroup.Text><FaCalendarAlt /></InputGroup.Text>
                     <Form.Control
                       type="date"
                       value={item.date}
-                      onChange={(e) =>
-                        updateExpense('main', item.id, '', '', 'date', e.target.value)
-                      }
+                      onChange={(e) => updateExpense('main', item.id, '', '', 'date', e.target.value)}
                       required
                     />
                   </InputGroup>
                 </div>
                 <div className="col-md-4 d-flex align-items-center">
                   <InputGroup>
-                    <InputGroup.Text>
-                      <FaAlignJustify />
-                    </InputGroup.Text>
+                    <InputGroup.Text><FaAlignJustify /></InputGroup.Text>
                     <Form.Control
                       type="text"
                       placeholder="Description"
                       value={item.description}
-                      onChange={(e) =>
-                        updateExpense('main', item.id, '', '', 'description', e.target.value)
-                      }
+                      onChange={(e) => updateExpense('main', item.id, '', '', 'description', e.target.value)}
                       required
                     />
                   </InputGroup>
@@ -89,7 +80,6 @@ export default function UseAmount({
                 </div>
               </div>
 
-              {/* Sub-Expenses */}
               {(item.subexpense || []).map((sub, subIndex) => (
                 <Card className="mt-4 ms-3 border-start border-3 border-primary ps-3" key={sub.id}>
                   <Card.Body>
@@ -97,47 +87,35 @@ export default function UseAmount({
                     <div className="row g-3 align-items-center">
                       <div className="col-md-4">
                         <InputGroup>
-                          <InputGroup.Text>
-                            <FaRupeeSign />
-                          </InputGroup.Text>
+                          <InputGroup.Text><FaRupeeSign /></InputGroup.Text>
                           <Form.Control
                             type="number"
                             placeholder="Sub Amount"
                             value={sub.amount}
-                            onChange={(e) =>
-                              updateExpense('sub', item.id, sub.id, '', 'amount', e.target.value)
-                            }
+                            onChange={(e) => updateExpense('sub', item.id, sub.id, '', 'amount', e.target.value)}
                             required
                           />
                         </InputGroup>
                       </div>
                       <div className="col-md-4">
                         <InputGroup>
-                          <InputGroup.Text>
-                            <FaCalendarAlt />
-                          </InputGroup.Text>
+                          <InputGroup.Text><FaCalendarAlt /></InputGroup.Text>
                           <Form.Control
                             type="date"
                             value={sub.date}
-                            onChange={(e) =>
-                              updateExpense('sub', item.id, sub.id, '', 'date', e.target.value)
-                            }
+                            onChange={(e) => updateExpense('sub', item.id, sub.id, '', 'date', e.target.value)}
                             required
                           />
                         </InputGroup>
                       </div>
                       <div className="col-md-4 d-flex align-items-center">
                         <InputGroup>
-                          <InputGroup.Text>
-                            <FaAlignJustify />
-                          </InputGroup.Text>
+                          <InputGroup.Text><FaAlignJustify /></InputGroup.Text>
                           <Form.Control
                             type="text"
                             placeholder="Sub Description"
                             value={sub.description}
-                            onChange={(e) =>
-                              updateExpense('sub', item.id, sub.id, '', 'description', e.target.value)
-                            }
+                            onChange={(e) => updateExpense('sub', item.id, sub.id, '', 'description', e.target.value)}
                             required
                           />
                         </InputGroup>
@@ -151,7 +129,6 @@ export default function UseAmount({
                       </div>
                     </div>
 
-                    {/* Additional Expense */}
                     {(sub.addExpense || []).map((add, addIndex) => (
                       <Card className="mt-3 ms-3 border-start border-2 border-info ps-3" key={add.id}>
                         <Card.Body>
@@ -159,47 +136,35 @@ export default function UseAmount({
                           <div className="row g-3 align-items-center mt-2">
                             <div className="col-md-4">
                               <InputGroup>
-                                <InputGroup.Text>
-                                  <FaRupeeSign />
-                                </InputGroup.Text>
+                                <InputGroup.Text><FaRupeeSign /></InputGroup.Text>
                                 <Form.Control
                                   type="number"
                                   placeholder="Additional Amount"
                                   value={add.amount}
-                                  onChange={(e) =>
-                                    updateExpense('add', item.id, sub.id, add.id, 'amount', e.target.value)
-                                  }
+                                  onChange={(e) => updateExpense('add', item.id, sub.id, add.id, 'amount', e.target.value)}
                                   required
                                 />
                               </InputGroup>
                             </div>
                             <div className="col-md-4">
                               <InputGroup>
-                                <InputGroup.Text>
-                                  <FaCalendarAlt />
-                                </InputGroup.Text>
+                                <InputGroup.Text><FaCalendarAlt /></InputGroup.Text>
                                 <Form.Control
                                   type="date"
                                   value={add.date}
-                                  onChange={(e) =>
-                                    updateExpense('add', item.id, sub.id, add.id, 'date', e.target.value)
-                                  }
+                                  onChange={(e) => updateExpense('add', item.id, sub.id, add.id, 'date', e.target.value)}
                                   required
                                 />
                               </InputGroup>
                             </div>
                             <div className="col-md-4 d-flex align-items-center">
                               <InputGroup>
-                                <InputGroup.Text>
-                                  <FaAlignJustify />
-                                </InputGroup.Text>
+                                <InputGroup.Text><FaAlignJustify /></InputGroup.Text>
                                 <Form.Control
                                   type="text"
                                   placeholder="Additional Description"
                                   value={add.description}
-                                  onChange={(e) =>
-                                    updateExpense('add', item.id, sub.id, add.id, 'description', e.target.value)
-                                  }
+                                  onChange={(e) => updateExpense('add', item.id, sub.id, add.id, 'description', e.target.value)}
                                   required
                                 />
                               </InputGroup>
@@ -245,14 +210,7 @@ export default function UseAmount({
           </Button>
           <Button type="submit" variant="primary" disabled={isSubmitting}>
             {isSubmitting ? (
-              <Spinner
-                as="span"
-                animation="border"
-                size="sm"
-                role="status"
-                aria-hidden="true"
-                className="me-2"
-              />
+              <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" className="me-2" />
             ) : (
               <FontAwesomeIcon icon={faSaveIcon} className="me-2" />
             )}
@@ -263,3 +221,5 @@ export default function UseAmount({
     </>
   );
 }
+
+export default memo(UseAmount);

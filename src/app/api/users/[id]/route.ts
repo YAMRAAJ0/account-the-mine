@@ -65,6 +65,12 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ id: 
   if ('response' in auth) return auth.response
 
   const { id } = await context.params
+  if (id === auth.user.id) {
+    return NextResponse.json(
+      { error: 'You cannot delete your own active admin account.' },
+      { status: 400 },
+    )
+  }
   const res = await query(
     `DELETE FROM users WHERE id = $1 RETURNING id, email, role`,
     [id],
