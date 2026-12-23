@@ -59,9 +59,9 @@ export default function Navbar() {
     () =>
       user?.sessions?.[0]?.createdAt
         ? new Date(user.sessions[0].createdAt).toLocaleTimeString([], {
-          hour: '2-digit',
-          minute: '2-digit',
-        })
+            hour: '2-digit',
+            minute: '2-digit',
+          })
         : 'N/A',
     [user],
   )
@@ -70,9 +70,9 @@ export default function Navbar() {
     () =>
       user?.sessions?.[0]?.expiresAt
         ? new Date(user.sessions[0].expiresAt).toLocaleTimeString([], {
-          hour: '2-digit',
-          minute: '2-digit',
-        })
+            hour: '2-digit',
+            minute: '2-digit',
+          })
         : 'N/A',
     [user],
   )
@@ -193,7 +193,7 @@ export default function Navbar() {
                         <Link
                           key={child.href}
                           href={child.href}
-
+                         
                           onClick={onNavigate}
                           className={classNames(
                             'flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium no-underline transition-all duration-150',
@@ -223,7 +223,7 @@ export default function Navbar() {
             <Link
               key={item.title}
               href={item.href}
-
+             
               onClick={onNavigate}
               className={classNames(
                 'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold no-underline transition-all duration-150',
