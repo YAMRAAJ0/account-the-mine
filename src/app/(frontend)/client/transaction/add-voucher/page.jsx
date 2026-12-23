@@ -111,7 +111,7 @@ const AddClientVoucher = () => {
     setSuccess("");
   
 
-    const selectedClient = clients.find(client => client.id === parseInt(form.clientName));
+    const selectedClient = clients.find(client => String(client.id) === String(form.clientName));
     if (!selectedClient) {
       console.log('Clients:', clients);
       console.log('Form clientName:', form.clientName);

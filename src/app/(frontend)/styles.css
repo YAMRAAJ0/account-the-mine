@@ -56,12 +56,12 @@ html {
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
 .page-enter {
-  animation: pageFadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: pageFadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @keyframes loaderSlide {
@@ -421,11 +421,52 @@ html {
   }
 
   .modal-dialog {
-    margin: 0.5rem !important;
+    margin: 0.5rem auto !important;
+    max-width: calc(100vw - 1rem) !important;
+  }
+
+  .modal-content {
+    max-height: calc(100dvh - 1rem) !important;
+    border-radius: 1.1rem !important;
+  }
+
+  .modal-header {
+    padding: 0.75rem 0.9rem !important;
+  }
+
+  .modal-title {
+    font-size: 0.95rem !important;
   }
 
   .modal-body {
     padding: 0.85rem !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    font-size: 0.82rem;
+  }
+
+  .modal-footer {
+    padding: 0.65rem 0.9rem !important;
+    gap: 0.5rem;
+  }
+
+  .modal-footer .btn {
+    flex: 1 1 auto;
+    margin: 0 !important;
+  }
+
+  /* Ensure custom Tailwind fixed popups sit above mobile bottom nav and scroll cleanly */
+  .fixed.inset-0.z-50 {
+    z-index: 1055 !important;
+    padding: 0.75rem !important;
+    align-items: center !important;
+  }
+
+  .fixed.inset-0.z-50 > div {
+    max-height: calc(100dvh - 1.5rem);
+    overflow-y: auto;
+    border-radius: 1.15rem !important;
+    padding: 1rem !important;
   }
 
   .input-group-text {

@@ -2,8 +2,9 @@
 
 import React, { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { Container, Form, Button, Row, Col, Alert, Spinner, Card } from 'react-bootstrap';
+import { Container, Form, Button, Row, Col, Alert, Spinner } from 'react-bootstrap';
 import { FaSave, FaExclamationTriangle, FaArrowLeft } from 'react-icons/fa';
+import AppLoader from '../../../../components/AppLoader';
 import axios from 'axios';
 
 const EditClientAccount = () => {
@@ -103,39 +104,35 @@ const EditClientAccount = () => {
   };
 
   if (loading) {
-    return (
-      <div className="d-flex justify-content-center align-items-center vh-100">
-        <Spinner animation="border" variant="primary" />
-        <p className="ms-2">Loading Client Data...</p>
-      </div>
-    );
+    return <AppLoader label="Loading client data..." />;
   }
   
   if (userRole && userRole !== 'admin' && userRole !== 'manager' && userRole !== 'staff') {
     return (
-        <Container className="mt-5 text-center">
-            <Alert variant="danger">
-                <FaExclamationTriangle className="me-2" /> {error}
-            </Alert>
-        </Container>
+      <Container className="mt-5 text-center">
+        <Alert variant="danger">
+          <FaExclamationTriangle className="me-2" /> {error}
+        </Alert>
+      </Container>
     );
   }
 
   return (
-    <div className="pt-16">
-    <Container className="py-4">
-      <Card className="shadow-sm">
-        <Card.Header as="h4" className="fw-bold text-center bg-dark text-white">
-            Edit Client Account
-        </Card.Header>
-        <Card.Body>
-          {error && <Alert variant="danger">{error}</Alert>}
-          {success && <Alert variant="success">{success}</Alert>}
-          
-          <Form onSubmit={handleSubmit}>
-            <Row className="mb-3">
-              <Form.Group as={Col} md={6} controlId="clientName">
-                <Form.Label className="fw-bold">Client Name</Form.Label>
+    <div className="ui-page page-enter">
+      <div className="max-w-3xl mx-auto ui-card p-3.5 sm:p-6">
+        <div className="text-center mb-3.5">
+          <h4 className="font-extrabold text-base sm:text-lg text-slate-900 m-0">Edit Client Account</h4>
+          <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 mb-0">Update license and location details</p>
+        </div>
+
+        {error && <Alert variant="danger" className="text-xs sm:text-sm py-2">{error}</Alert>}
+        {success && <Alert variant="success" className="text-xs sm:text-sm py-2">{success}</Alert>}
+
+        <Form onSubmit={handleSubmit}>
+          <Row className="g-2.5">
+            <Col xs={12} md={6}>
+              <Form.Group controlId="clientName">
+                <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">Client Name</Form.Label>
                 <Form.Control
                   type="text"
                   name="clientName"
@@ -144,8 +141,10 @@ const EditClientAccount = () => {
                   required
                 />
               </Form.Group>
-              <Form.Group as={Col} md={6} controlId="clientMobile">
-                <Form.Label className="fw-bold">Mobile Number</Form.Label>
+            </Col>
+            <Col xs={12} md={6}>
+              <Form.Group controlId="clientMobile">
+                <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">Mobile Number</Form.Label>
                 <Form.Control
                   type="text"
                   name="clientMobile"
@@ -154,11 +153,11 @@ const EditClientAccount = () => {
                   required
                 />
               </Form.Group>
-            </Row>
+            </Col>
 
-            <Row className="mb-3">
-              <Form.Group as={Col} md={6} controlId="query_license">
-                <Form.Label className="fw-bold">Query License</Form.Label>
+            <Col xs={6} md={6}>
+              <Form.Group controlId="query_license">
+                <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">Query License</Form.Label>
                 <Form.Control
                   type="text"
                   name="query_license"
@@ -166,8 +165,10 @@ const EditClientAccount = () => {
                   onChange={handleChange}
                 />
               </Form.Group>
-              <Form.Group as={Col} md={6} controlId="mining_license">
-                <Form.Label className="fw-bold">Mining License</Form.Label>
+            </Col>
+            <Col xs={6} md={6}>
+              <Form.Group controlId="mining_license">
+                <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">Mining License</Form.Label>
                 <Form.Control
                   type="text"
                   name="mining_license"
@@ -175,13 +176,11 @@ const EditClientAccount = () => {
                   onChange={handleChange}
                 />
               </Form.Group>
-            </Row>
+            </Col>
 
-            
-
-            <Row className="mb-3">
-              <Form.Group as={Col} md={6} controlId="near_village">
-                <Form.Label className="fw-bold">Nearby Village</Form.Label>
+            <Col xs={6} md={6}>
+              <Form.Group controlId="near_village">
+                <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">Nearby Village</Form.Label>
                 <Form.Control
                   type="text"
                   name="near_village"
@@ -189,12 +188,22 @@ const EditClientAccount = () => {
                   onChange={handleChange}
                 />
               </Form.Group>
-              
-            </Row>
-            
-            <Row className="mb-3">
-              <Form.Group as={Col} md={4} controlId="district">
-                <Form.Label className="fw-bold">District</Form.Label>
+            </Col>
+            <Col xs={6} md={6}>
+              <Form.Group controlId="tehsil">
+                <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">Tehsil</Form.Label>
+                <Form.Control
+                  type="text"
+                  name="tehsil"
+                  value={formData.tehsil}
+                  onChange={handleChange}
+                />
+              </Form.Group>
+            </Col>
+
+            <Col xs={6} md={4}>
+              <Form.Group controlId="district">
+                <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">District</Form.Label>
                 <Form.Control
                   type="text"
                   name="district"
@@ -202,8 +211,10 @@ const EditClientAccount = () => {
                   onChange={handleChange}
                 />
               </Form.Group>
-              <Form.Group as={Col} md={4} controlId="state">
-                <Form.Label className="fw-bold">State</Form.Label>
+            </Col>
+            <Col xs={6} md={4}>
+              <Form.Group controlId="state">
+                <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">State</Form.Label>
                 <Form.Control
                   type="text"
                   name="state"
@@ -211,8 +222,10 @@ const EditClientAccount = () => {
                   onChange={handleChange}
                 />
               </Form.Group>
-              <Form.Group as={Col} md={4} controlId="country">
-                <Form.Label className="fw-bold">Country</Form.Label>
+            </Col>
+            <Col xs={12} md={4}>
+              <Form.Group controlId="country">
+                <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">Country</Form.Label>
                 <Form.Control
                   type="text"
                   name="country"
@@ -220,38 +233,39 @@ const EditClientAccount = () => {
                   onChange={handleChange}
                 />
               </Form.Group>
-            </Row>
+            </Col>
+          </Row>
 
-            <div className="d-flex justify-content-center gap-3 mt-4">
-              <Button
-                variant="secondary"
-                onClick={() => router.back()}
-                disabled={submitting}
-              >
-                <FaArrowLeft className="me-2" /> Go Back
-              </Button>
-              <Button 
-                variant="success" 
-                type="submit" 
-                disabled={submitting}
-                className="px-4"
-              >
-                {submitting ? (
-                  <>
-                    <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" />
-                    <span className="ms-2">Saving...</span>
-                  </>
-                ) : (
-                  <>
-                    <FaSave className="me-2" /> Save Changes
-                  </>
-                )}
-              </Button>
-            </div>
-          </Form>
-        </Card.Body>
-      </Card>
-    </Container></div>
+          <div className="grid grid-cols-2 sm:flex sm:justify-center gap-2.5 mt-4">
+            <Button
+              variant="secondary"
+              onClick={() => router.back()}
+              disabled={submitting}
+              className="rounded-xl py-2.5 px-3 fw-semibold d-inline-flex align-items-center justify-content-center gap-1.5 text-nowrap text-xs sm:text-sm"
+            >
+              <FaArrowLeft className="shrink-0" /> Go Back
+            </Button>
+            <Button
+              variant="success"
+              type="submit"
+              disabled={submitting}
+              className="rounded-xl py-2.5 px-3 fw-semibold d-inline-flex align-items-center justify-content-center gap-1.5 text-nowrap text-xs sm:text-sm"
+            >
+              {submitting ? (
+                <>
+                  <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" />
+                  <span>Saving...</span>
+                </>
+              ) : (
+                <>
+                  <FaSave className="shrink-0" /> Save Changes
+                </>
+              )}
+            </Button>
+          </div>
+        </Form>
+      </div>
+    </div>
   );
 };
 

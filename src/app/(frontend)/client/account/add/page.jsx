@@ -194,8 +194,8 @@ const AddClientAccount = ({ isGuest = false }) => {
   // The rest of the component renders for authorized users (admin, manager, or guest)
   return (
     <div className="ui-page page-enter">
-      <div className="max-w-3xl mx-auto ui-card p-4 sm:p-6">
-        <div className="text-center mb-4">
+      <div className="max-w-3xl mx-auto ui-card p-3.5 sm:p-6">
+        <div className="text-center mb-3.5">
           <h4 className="font-extrabold text-base sm:text-lg text-slate-900 m-0">Add Client Account</h4>
           <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 mb-0">Fill in client license and location details</p>
         </div>
@@ -207,78 +207,90 @@ const AddClientAccount = ({ isGuest = false }) => {
         )}
 
         <Form noValidate validated={validated} onSubmit={handleSubmit}>
-          <Row className="g-2.5 g-sm-3">
-            <Col md={6}>
-              <Form.Group className="mb-2.5">
+          <Row className="g-2.5">
+            <Col xs={12} md={6}>
+              <Form.Group>
                 <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">Client Name <span className="text-danger">*</span></Form.Label>
                 <Form.Control type="text" name="clientName" required value={formData.clientName} onChange={handleChange} placeholder="Enter client name" />
               </Form.Group>
+            </Col>
 
-              <Form.Group className="mb-2.5">
+            <Col xs={12} md={6}>
+              <Form.Group>
                 <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">Mobile Number <span className="text-danger">*</span></Form.Label>
                 <Form.Control type="tel" name="clientMobile" required pattern="[0-9]{10}" value={formData.clientMobile} onChange={handleChange} placeholder="Enter 10-digit number" />
                 <Form.Control.Feedback type="invalid">Enter a valid 10-digit number.</Form.Control.Feedback>
               </Form.Group>
+            </Col>
 
-              <Form.Group className="mb-2.5">
+            <Col xs={6} md={6}>
+              <Form.Group>
                 <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">Query License</Form.Label>
-                <Form.Control type="text" name="query_license" value={formData.query_license} onChange={handleChange} placeholder="Enter query license" />
-              </Form.Group>
-
-              <Form.Group className="mb-2.5">
-                <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">Mining License</Form.Label>
-                <Form.Control type="text" name="mining_license" value={formData.mining_license} onChange={handleChange} placeholder="Enter mining license" />
+                <Form.Control type="text" name="query_license" value={formData.query_license} onChange={handleChange} placeholder="Query license" />
               </Form.Group>
             </Col>
 
-            <Col md={6}>
-              <Form.Group className="mb-2.5">
+            <Col xs={6} md={6}>
+              <Form.Group>
+                <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">Mining License</Form.Label>
+                <Form.Control type="text" name="mining_license" value={formData.mining_license} onChange={handleChange} placeholder="Mining license" />
+              </Form.Group>
+            </Col>
+
+            <Col xs={6} md={6}>
+              <Form.Group>
                 <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">State <span className="text-danger">*</span></Form.Label>
                 <Form.Select name="state" value={formData.state} onChange={handleChange} required>
-                  <option value="">-- Select State --</option>
+                  <option value="">-- State --</option>
                   {states.map(s => <option key={s} value={s}>{s}</option>)}
                 </Form.Select>
                 <Form.Control.Feedback type="invalid">State is required.</Form.Control.Feedback>
               </Form.Group>
+            </Col>
 
-              <Form.Group className="mb-2.5">
+            <Col xs={6} md={6}>
+              <Form.Group>
                 <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">District <span className="text-danger">*</span></Form.Label>
                 {isOtherDistrict ? (
-                  <div className="d-flex align-items-center gap-2">
-                    <Form.Control type="text" name="district" placeholder="Enter district" pattern="^[a-z ]+$" required value={formData.district} onChange={handleChange} />
+                  <div className="d-flex align-items-center gap-1.5">
+                    <Form.Control type="text" name="district" placeholder="District" pattern="^[a-z ]+$" required value={formData.district} onChange={handleChange} />
                     <Button variant="outline-danger" size="sm" onClick={() => { setIsOtherDistrict(false); setFormData({ ...formData, district: '', tehsil: '', near_village: '' }); }}>
-                      <FaXmark size={16} />
+                      <FaXmark size={14} />
                     </Button>
                   </div>
                 ) : (
                   <Form.Select name="district" value={formData.district} onChange={handleChange} required>
-                    <option value="">-- Select District --</option>
+                    <option value="">-- District --</option>
                     {districts.map(d => <option key={d} value={d}>{d}</option>)}
                   </Form.Select>
                 )}
                 <Form.Control.Feedback type="invalid">District is required.</Form.Control.Feedback>
               </Form.Group>
+            </Col>
 
-              <Form.Group className="mb-2.5">
+            <Col xs={6} md={6}>
+              <Form.Group>
                 <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">Tehsil <span className="text-danger">*</span></Form.Label>
                 {isOtherDistrict ? (
-                  <Form.Control type="text" name="tehsil" placeholder="Enter tehsil" pattern="^[a-z ]+$" required value={formData.tehsil} onChange={handleChange} />
+                  <Form.Control type="text" name="tehsil" placeholder="Tehsil" pattern="^[a-z ]+$" required value={formData.tehsil} onChange={handleChange} />
                 ) : (
                   <Form.Select name="tehsil" value={formData.tehsil} onChange={handleChange} required>
-                    <option value="">-- Select Tehsil --</option>
+                    <option value="">-- Tehsil --</option>
                     {tehsils.map(t => <option key={t} value={t}>{t}</option>)}
                   </Form.Select>
                 )}
                 <Form.Control.Feedback type="invalid">Tehsil is required.</Form.Control.Feedback>
               </Form.Group>
+            </Col>
 
-              <Form.Group className="mb-2.5">
+            <Col xs={6} md={6}>
+              <Form.Group>
                 <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">Nearby Village <span className="text-danger">*</span></Form.Label>
                 {isOtherDistrict ? (
-                  <Form.Control type="text" name="near_village" placeholder="Enter village" pattern="^[a-z ]+$" required value={formData.near_village} onChange={handleChange} />
+                  <Form.Control type="text" name="near_village" placeholder="Village" pattern="^[a-z ]+$" required value={formData.near_village} onChange={handleChange} />
                 ) : (
                   <Form.Select name="near_village" value={formData.near_village} onChange={handleChange} required>
-                    <option value="">-- Select Village --</option>
+                    <option value="">-- Village --</option>
                     {villages.map(v => <option key={v} value={v}>{v}</option>)}
                   </Form.Select>
                 )}
@@ -287,7 +299,7 @@ const AddClientAccount = ({ isGuest = false }) => {
             </Col>
           </Row>
 
-          <div className="grid grid-cols-2 sm:flex sm:justify-center gap-2.5 pt-3">
+          <div className="grid grid-cols-2 sm:flex sm:justify-center gap-2.5 pt-4">
             <button
               type="submit"
               disabled={isSubmitting}

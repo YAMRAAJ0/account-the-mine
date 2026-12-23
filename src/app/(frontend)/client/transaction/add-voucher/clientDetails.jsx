@@ -1,80 +1,141 @@
-"use client";
+'use client';
 
-import React, { useEffect, useState } from 'react';
-import {Form, Row, Col, Card } from 'react-bootstrap';
+import React, { useMemo } from 'react';
 import Select from 'react-select';
+import { FaUser } from 'react-icons/fa';
 
-const ClientDetails = ({ clients, loadingClients, handleFormChange, form }) => {
-  const selectedClient = clients.find(client => client.id === parseInt(form.clientName)) || {};
+const ClientDetails = ({ clients = [], loadingClients, handleFormChange, form }) => {
+  const selectedId = form?.clientName != null && form?.clientName !== '' ? String(form.clientName) : '';
 
-  const formattedClients = clients.map(client => ({
-    value: client.id,
-    label: `${client.clientName} - ${client.near_village}, ${client.tehsil}, ${client.district}, ${client.state}`,
-    ...client
-  }));
+  const selectedClient = useMemo(
+    () => (selectedId ? clients.find((c) => String(c.id) === selectedId) || null : null),
+    [clients, selectedId],
+  );
 
-  const selectedOption = formattedClients.find(opt => opt.value === parseInt(form.clientName));
+  const formattedClients = useMemo(
+    () =>
+      clients.map((client) => ({
+        value: String(client.id),
+        label: [
+          client.clientName,
+          [client.near_village, client.tehsil, client.district, client.state]
+            .filter(Boolean)
+            .join(', '),
+        ]
+          .filter(Boolean)
+          .join(' — '),
+      })),
+    [clients],
+  );
+
+  const selectedOption = useMemo(
+    () => (selectedId ? formattedClients.find((opt) => String(opt.value) === selectedId) || null : null),
+    [formattedClients, selectedId],
+  );
 
   const handleSelectChange = (option) => {
-    if (option) {
-      handleFormChange({ target: { name: 'clientName', value: option.value } });
-    }
+    handleFormChange({
+      target: { name: 'clientName', value: option ? String(option.value) : '' },
+    });
   };
 
+  const detailItems = selectedClient
+    ? [
+        ['Name', selectedClient.clientName],
+        ['Mobile', selectedClient.clientMobile],
+        ['Village', selectedClient.near_village],
+        ['Tehsil', selectedClient.tehsil],
+        ['District', selectedClient.district],
+        ['State', selectedClient.state],
+        ['Country', selectedClient.country],
+        ['Query Lic.', selectedClient.query_license],
+        ['Mining Lic.', selectedClient.mining_license],
+        [
+          'Created',
+          selectedClient.clientCreatedAt
+            ? new Date(selectedClient.clientCreatedAt).toLocaleDateString('en-IN')
+            : null,
+        ],
+      ]
+    : [];
+
   return (
-          <Card className="mb-4 border-0 shadow-sm">
-            <Card.Header className="bg-warning text-dark fw-bold fs-5"> Client Details</Card.Header>
-             <Card.Body>
-                <Row>
-                  <Col md={12} className="mb-3">
-                    <Form.Group className="mb-3">
-                      <Form.Label className="fw-bold fs-5">Client Name <span className="text-danger">*</span></Form.Label>
-                      {loadingClients ? (
-                        <div className="text-center">
-                          <div className="spinner-border text-black" role="status">
-                            <span className="visually-hidden">Loading...</span>
-                          </div>
-                        </div>
-                      ) : (
-                        <Select
-                          options={formattedClients}
-                          value={selectedOption}
-                          onChange={handleSelectChange}
-                          className="react-select-container"
-                          classNamePrefix="react-select"
-                          placeholder="Select or search client..."
-                          required
-                        />
-                      )}
-                    </Form.Group>
-                  </Col>
-                  
-                  <Col md={12} className="mt-4">
-                    <Card className="bg-light">
-                      <Card.Body>
-                        <h5 className="text-primary">Selected Client Details</h5>
-                        <div className="row">
-                          <div className="col-md-6">
-                            <p><strong>Name:</strong> {selectedClient.clientName || '-'}</p>
-                            <p><strong>Mobile:</strong> {selectedClient.clientMobile || '-'}</p>
-                            <p><strong>Village:</strong> {selectedClient.near_village || '-'}</p>
-                            <p><strong>Tehsil:</strong> {selectedClient.tehsil || '-'}</p>
-                            <p><strong>District:</strong> {selectedClient.district || '-'}</p>
-                          </div>
-                          <div className="col-md-6">
-                            <p><strong>State:</strong> {selectedClient.state || '-'}</p>
-                            <p><strong>Country:</strong> {selectedClient.country || '-'}</p>
-                            <p><strong>Query License:</strong> {selectedClient.query_license || '-'}</p>
-                            <p><strong>Mining License:</strong> {selectedClient.mining_license || '-'}</p>
-                            <p><strong>Created At:</strong> {selectedClient.clientCreatedAt ? new Date(selectedClient.clientCreatedAt).toLocaleDateString() : '-'}</p>
-                          </div>
-                        </div>
-                      </Card.Body>
-                    </Card>
-                  </Col>
-                </Row>
-              </Card.Body>
-          </Card>
+    <div className="ui-card overflow-hidden mb-3.5 sm:mb-4">
+      <div className="flex items-center gap-2 bg-amber-400 px-3.5 py-2.5 sm:px-4 sm:py-3 text-slate-950">
+        <FaUser className="w-3.5 h-3.5 shrink-0" />
+        <h5 className="text-sm sm:text-base font-bold m-0">Client Details</h5>
+      </div>
+
+      <div className="p-3 sm:p-4">
+        <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+          Client Name <span className="text-red-500">*</span>
+        </label>
+
+        {loadingClients ? (
+          <div className="flex items-center gap-2 py-2 text-xs text-slate-500">
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-slate-900" />
+            Loading clients...
+          </div>
+        ) : (
+          <Select
+            options={formattedClients}
+            value={selectedOption}
+            onChange={handleSelectChange}
+            isClearable
+            isSearchable
+            menuPortalTarget={typeof document !== 'undefined' ? document.body : null}
+            styles={{
+              menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+              control: (base, state) => ({
+                ...base,
+                borderRadius: '0.75rem',
+                borderColor: state.isFocused ? '#0f172a' : '#e2e8f0',
+                boxShadow: state.isFocused ? '0 0 0 3px rgba(15, 23, 42, 0.08)' : 'none',
+                minHeight: '40px',
+                fontSize: '0.85rem',
+              }),
+              option: (base, state) => ({
+                ...base,
+                fontSize: '0.82rem',
+                padding: '9px 12px',
+                backgroundColor: state.isSelected
+                  ? '#0f172a'
+                  : state.isFocused
+                  ? '#f1f5f9'
+                  : '#ffffff',
+                color: state.isSelected ? '#ffffff' : '#0f172a',
+              }),
+              placeholder: (base) => ({ ...base, color: '#94a3b8' }),
+            }}
+            placeholder="Select or search client..."
+          />
+        )}
+
+        {/* Selected Client Summary */}
+        <div className="mt-3 rounded-xl bg-slate-50 border border-slate-200/80 p-3">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-600 m-0 mb-2">
+            Selected Client Details
+          </p>
+
+          {selectedClient ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-2 text-xs">
+              {detailItems.map(([label, val]) => (
+                <div key={label} className="min-w-0">
+                  <span className="block text-[10px] font-semibold text-slate-400">{label}</span>
+                  <span className="block font-semibold text-slate-800 truncate capitalize">
+                    {val || '—'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-slate-400 m-0">
+              Tap the dropdown above to choose a client.
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
   );
 };
 

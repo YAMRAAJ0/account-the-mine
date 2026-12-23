@@ -192,22 +192,18 @@ const AddClientTransaction = () => {
     setError("");
     setSuccess("");
 
-
-    setSubmitting(true);
-
-    const selectedClient = clients.find(client => client.id === parseInt(form.clientName));
+    const selectedClient = clients.find(client => String(client.id) === String(form.clientName));
     if (!selectedClient) {
-      console.log('Clients:', clients);
-      console.log('Form clientName:', form.clientName);
-      console.log('Selected client:', selectedClient);
       setError("Please select a valid client.");
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
     const validStages = workingStages.filter(stage => stage.workingDescription.trim() !== '' && (parseFloat(stage.workingDescription) || 0) > 0);
     if (validStages.length === 0) {
-        setError("Please add at least one valid work stage with a description and an amount greater than zero.");
-        return;
+      setError("Please add at least one valid work stage with a description and an amount greater than zero.");
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
     }
 
     setSubmitting(true);
@@ -289,12 +285,13 @@ const AddClientTransaction = () => {
   }
 
   return (
-    <div className="pt-16">
-      <Container className="mt-3 px-3 px-sm-4 px-md-5 py-4 bg-light rounded-4 shadow-sm mx-auto" style={{ maxWidth: '900px' }}>
-        <h4 className="text-center mb-4 fs-3 fw-bold text-danger">
-          <TbTransactionRupee className="fs-1 mb-1 me-2" /> Add Client Transaction
-        </h4>
-        <hr className="mb-4" />
+    <div className="ui-page page-enter">
+      <div className="mx-auto max-w-3xl">
+        <div className="text-center mb-3.5">
+          <h4 className="text-base sm:text-xl font-extrabold text-slate-900 m-0 inline-flex items-center gap-2">
+            <TbTransactionRupee className="text-amber-500 w-5 h-5" /> Add Client Transaction
+          </h4>
+        </div>
 
         {loadingClients && (
           <div className="text-center my-4">
@@ -334,25 +331,26 @@ const AddClientTransaction = () => {
             form={form}
           />
 
-            <Card className="mb-4 border-0 shadow-sm">
-              <Card.Header className="bg-primary text-white fw-bold fs-5 d-flex align-items-center justify-content-between">
-                <div>
-                  <FontAwesomeIcon icon={faScrewdriverWrench} className="me-2" /> Our Working Stages
+            <Card className="mb-3 border-0 shadow-sm">
+              <Card.Header className="bg-primary text-white fw-bold d-flex align-items-center justify-content-between gap-2 py-2.5 px-3">
+                <div className="text-sm sm:text-base text-truncate">
+                  <FontAwesomeIcon icon={faScrewdriverWrench} className="me-1.5" /> Working Stages
                 </div>
                 <Button
                   variant="light"
+                  size="sm"
                   onClick={addStage}
-                  className="fw-bold text-dark d-flex align-items-center px-3 py-1 rounded-pill"
+                  className="fw-bold text-dark d-inline-flex align-items-center px-2.5 py-1 rounded-pill text-nowrap shrink-0"
                 >
-                  <TbPlus className="me-1" size={25} /> Add Stage
+                  <TbPlus className="me-1" size={16} /> Add Stage
                 </Button>
               </Card.Header>
-              <Card.Body>
+              <Card.Body className="p-2.5 sm:p-3">
                 {workingStages.map((stage, idx) => (
-                  <div key={idx} className="mb-4 p-3 border rounded bg-light">
-                    <Row className="mb-3 align-items-center g-2">
+                  <div key={idx} className="mb-2.5 last:mb-0 p-2.5 border border-slate-200 rounded-xl bg-slate-50">
+                    <Row className="g-2 align-items-end">
                       <Col xs={12} md={5}>
-                        <Form.Label className="fw-bold small">Work Description</Form.Label>
+                        <Form.Label className="text-[11px] fw-semibold text-slate-500 mb-1">Work Description</Form.Label>
                         <Form.Control
                           type="text"
                           value={stage.workingStage}
@@ -361,40 +359,32 @@ const AddClientTransaction = () => {
                           required
                         />
                       </Col>
-                      <Col xs={8} md={4}>
-                        <Form.Label className="fw-bold small">Amount</Form.Label>
+                      <Col xs={7} md={3}>
+                        <Form.Label className="text-[11px] fw-semibold text-slate-500 mb-1">Amount (₹)</Form.Label>
                         <Form.Control
                           type="number"
                           value={stage.workingDescription}
                           onChange={e => updateStage(idx, 'workingDescription', e.target.value)}
-                          placeholder="Enter amount"
+                          placeholder="0"
                           required
                         />
                       </Col>
-                      <Col xs={4} md={3}>
-                        <Form.Label className="fw-bold small">Work Status</Form.Label>
-                        <div className="d-flex align-items-center">
-                          <Badge 
-                            bg="warning" 
-                            className="me-2 p-2 d-flex align-items-center"
-                            style={{ fontSize: '0.85rem' }}
-                          >
-                            <FaClock className="me-1" />
-                            {stage.workstatus.charAt(0).toUpperCase() + stage.workstatus.slice(1)}
-                          </Badge>
-                        </div>
+                      <Col xs={5} md={2}>
+                        <Form.Label className="text-[11px] fw-semibold text-slate-500 mb-1">Status</Form.Label>
+                        <span className="flex w-full items-center justify-center gap-1 rounded-lg bg-amber-100 border border-amber-200 px-2 py-2 text-[11px] font-bold text-amber-800 whitespace-nowrap">
+                          <FaClock className="w-3 h-3 shrink-0" />
+                          {stage.workstatus.charAt(0).toUpperCase() + stage.workstatus.slice(1)}
+                        </span>
                       </Col>
-                    </Row>
-                    <Row>
-                      <Col xs={12} className="d-flex justify-content-end">
+                      <Col xs={12} md={2}>
                         <Button
-                          variant="danger"
+                          variant="outline-danger"
+                          size="sm"
                           onClick={() => removeStage(idx)}
                           disabled={workingStages.length === 1}
-                          className="fw-bold d-flex align-items-center justify-content-center"
-                          size="sm"
+                          className="w-100 fw-semibold d-flex align-items-center justify-center gap-1"
                         >
-                          <TbTrashFilled className="me-1" /> Remove Stage
+                          <TbTrashFilled /> Remove
                         </Button>
                       </Col>
                     </Row>
@@ -403,113 +393,105 @@ const AddClientTransaction = () => {
               </Card.Body>
             </Card>
 
-            <Card className="mb-4 border-0 shadow-sm">
-  <Card.Header className="bg-success text-white fw-bold fs-5 d-flex align-items-center justify-content-between">
-    <div>
-      <FontAwesomeIcon icon={faMoneyCheckDollar} className="me-2" /> Client's Stages
-    </div>
-    <Button
-      variant="light"
-      onClick={addStageClient}
-      className="fw-bold text-dark d-flex align-items-center px-3 py-1 rounded-pill"
-    >
-      <TbPlus className="me-1" size={25} /> Add Stage
-    </Button>
-  </Card.Header>
-  <Card.Body>
-    {workingStagesClient.map((stage, index) => (
-      <Row key={`client-stage-${index}`} className="mb-3 align-items-center g-2">
-        <Col xs={12} md={4}>
-          <Form.Control
-            placeholder="Client Payment Description (e.g., Advance, Installment)"
-            value={stage.workingStageclient}
-            onChange={(e) => updateStageClient(index, 'workingStageclient', e.target.value)}
-            className="p-2"
-          />
-        </Col>
-        <Col xs={8} md={3}>
-          <Form.Control
-            type="number"
-            placeholder="₹ Client Paid Amount"
-            value={stage.workingDescriptionclient}
-            onChange={(e) => updateStageClient(index, 'workingDescriptionclient', e.target.value)}
-            className="p-2"
-          />
-        </Col>
-        <Col xs={8} md={3}>
-          <Form.Control
-            type="date"
-            placeholder="Stage Date"
-            value={stage.stageDate}
-            onChange={(e) => updateStageClient(index, 'stageDate', e.target.value)}
-            className="p-2"
-            required
-          />
-        </Col>
-        <Col xs={4} md={2} className="d-flex justify-content-end">
-          <Button
-            variant="danger"
-            onClick={() => removeStageClient(index)}
-            disabled={workingStagesClient.length === 1}
-            className="w-100 fw-bold d-flex align-items-center justify-content-center"
-          >
-            <TbTrashFilled className="d-none d-md-inline me-1" /> Remove
-          </Button>
-        </Col>
-      </Row>
-    ))}
-  </Card.Body>
-</Card>
-
-
-            <Card className="mb-4 border-0 shadow-sm bg-light">
-              <Card.Header className="bg-dark text-white fw-bold fs-5 d-flex align-items-center">
-                <FaCoins className="me-2" /> Transaction Summary
+            <Card className="mb-3 border-0 shadow-sm">
+              <Card.Header className="bg-success text-white fw-bold d-flex align-items-center justify-content-between gap-2 py-2.5 px-3">
+                <div className="text-sm sm:text-base text-truncate">
+                  <FontAwesomeIcon icon={faMoneyCheckDollar} className="me-1.5" /> Client&apos;s Stages
+                </div>
+                <Button
+                  variant="light"
+                  size="sm"
+                  onClick={addStageClient}
+                  className="fw-bold text-dark d-inline-flex align-items-center px-2.5 py-1 rounded-pill text-nowrap shrink-0"
+                >
+                  <TbPlus className="me-1" size={16} /> Add Stage
+                </Button>
               </Card.Header>
-              <Card.Body>
-                <Row className="mb-3">
-                  <Col md={6}>
-                    <Form.Group>
-                      <Form.Label className="fw-bold fs-5">
-                        Total Amount Our Side (<FontAwesomeIcon icon={faIndianRupeeSign} />)
-                      </Form.Label>
-                      <Form.Control
-                        value={getTotalAmount().toFixed(2)}
-                        readOnly
-                        className="bg-white fw-bold p-2 text-danger"
-                      />
-                    </Form.Group>
-                  </Col>
-                  <Col md={6}>
-                    <Form.Group>
-                      <Form.Label className="fw-bold fs-5">
-                        Total Client Paid Amount (<FontAwesomeIcon icon={faIndianRupeeSign} />)
-                      </Form.Label>
-                      <Form.Control
-                        value={getTotalAmountClient().toFixed(2)}
-                        readOnly
-                        className="bg-white fw-bold p-2 text-success"
-                      />
-                    </Form.Group>
-                  </Col>
-                </Row>
-
-                <Form.Group className="mb-4">
-                  <Form.Label className="fw-bold fs-5">
-                    Remaining Amount (<FontAwesomeIcon icon={faIndianRupeeSign} />)
-                  </Form.Label>
-                  <Form.Control
-                    value={getRemainingAmount().toFixed(2)}
-                    readOnly
-                    className="bg-white fw-bold p-2 text-primary"
-                  />
-                </Form.Group>
+              <Card.Body className="p-2.5 sm:p-3">
+                {workingStagesClient.map((stage, index) => (
+                  <div key={`client-stage-${index}`} className="mb-2.5 last:mb-0 p-2.5 border border-slate-200 rounded-xl bg-slate-50">
+                    <Row className="g-2 align-items-end">
+                      <Col xs={12} md={4}>
+                        <Form.Label className="text-[11px] fw-semibold text-slate-500 mb-1">Description</Form.Label>
+                        <Form.Control
+                          placeholder="Advance, Installment..."
+                          value={stage.workingStageclient}
+                          onChange={(e) => updateStageClient(index, 'workingStageclient', e.target.value)}
+                        />
+                      </Col>
+                      <Col xs={6} md={3}>
+                        <Form.Label className="text-[11px] fw-semibold text-slate-500 mb-1">Paid Amount (₹)</Form.Label>
+                        <Form.Control
+                          type="number"
+                          placeholder="0"
+                          value={stage.workingDescriptionclient}
+                          onChange={(e) => updateStageClient(index, 'workingDescriptionclient', e.target.value)}
+                        />
+                      </Col>
+                      <Col xs={6} md={3}>
+                        <Form.Label className="text-[11px] fw-semibold text-slate-500 mb-1">Date</Form.Label>
+                        <Form.Control
+                          type="date"
+                          value={stage.stageDate}
+                          onChange={(e) => updateStageClient(index, 'stageDate', e.target.value)}
+                          required
+                        />
+                      </Col>
+                      <Col xs={12} md={2} className="d-flex justify-content-end">
+                        <Button
+                          variant="outline-danger"
+                          size="sm"
+                          onClick={() => removeStageClient(index)}
+                          disabled={workingStagesClient.length === 1}
+                          className="w-100 fw-semibold d-flex align-items-center justify-content-center gap-1"
+                        >
+                          <TbTrashFilled /> Remove
+                        </Button>
+                      </Col>
+                    </Row>
+                  </div>
+                ))}
               </Card.Body>
             </Card>
 
-            <Form.Group className="mb-4">
-              <Form.Label className="fw-bold fs-5">
-                <FaPencilAlt className="me-1" /> Description (Optional)
+            <div className="ui-card overflow-hidden mb-3.5">
+              <div className="flex items-center gap-2 bg-slate-900 px-3.5 py-2.5 text-white">
+                <FaCoins className="text-amber-400 w-3.5 h-3.5" />
+                <h6 className="text-sm font-bold m-0">Transaction Summary</h6>
+              </div>
+              <div className="p-3">
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-xl bg-rose-50 border border-rose-100 p-2">
+                    <p className="text-[9px] sm:text-[11px] font-semibold uppercase tracking-wide text-rose-500 m-0">
+                      Our Side
+                    </p>
+                    <p className="text-xs sm:text-base font-extrabold text-rose-700 mt-0.5 mb-0 truncate">
+                      ₹{getTotalAmount().toFixed(2)}
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-emerald-50 border border-emerald-100 p-2">
+                    <p className="text-[9px] sm:text-[11px] font-semibold uppercase tracking-wide text-emerald-600 m-0">
+                      Paid
+                    </p>
+                    <p className="text-xs sm:text-base font-extrabold text-emerald-700 mt-0.5 mb-0 truncate">
+                      ₹{getTotalAmountClient().toFixed(2)}
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-indigo-50 border border-indigo-100 p-2">
+                    <p className="text-[9px] sm:text-[11px] font-semibold uppercase tracking-wide text-indigo-600 m-0">
+                      Remaining
+                    </p>
+                    <p className="text-xs sm:text-base font-extrabold text-indigo-700 mt-0.5 mb-0 truncate">
+                      ₹{getRemainingAmount().toFixed(2)}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <Form.Group className="mb-3">
+              <Form.Label className="fw-semibold small text-secondary d-flex align-items-center gap-1.5">
+                <FaPencilAlt /> Description (Optional)
               </Form.Label>
               <Form.Control
                 as="textarea"
@@ -522,36 +504,36 @@ const AddClientTransaction = () => {
               />
             </Form.Group>
 
-            <div className="text-center mt-5">
+            <div className="grid grid-cols-2 sm:flex sm:justify-center gap-2.5 mt-4">
               <Button
                 type="submit"
                 variant="success"
-                className="fw-bold px-4 py-2 me-3 rounded-pill d-inline-flex align-items-center justify-content-center"
+                className="fw-semibold px-3 py-2 rounded-xl d-inline-flex align-items-center justify-content-center gap-1.5 text-nowrap"
                 disabled={submitting || loadingClients || clients.length === 0}
               >
                 {submitting ? (
                   <>
-                    <Spinner animation="border" size="sm" className="me-2" />
+                    <Spinner animation="border" size="sm" />
                     Saving...
                   </>
                 ) : (
                   <>
-                    <FaSave className="me-2 fs-5" /> Save Transaction
+                    <FaSave /> Save
                   </>
                 )}
               </Button>
               <Button
                 variant="secondary"
-                className="px-4 py-2 fw-bold rounded-pill d-inline-flex align-items-center justify-content-center"
+                className="px-3 py-2 fw-semibold rounded-xl d-inline-flex align-items-center justify-content-center gap-1.5 text-nowrap"
                 onClick={handleReset}
                 disabled={submitting}
               >
-                <FaUndo className="me-2 fs-5" /> Reset Form
+                <FaUndo /> Reset
               </Button>
             </div>
           </Form>
         )}
-      </Container></div>
+      </div></div>
     );
 };
 //build

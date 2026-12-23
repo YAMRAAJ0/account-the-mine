@@ -655,77 +655,197 @@ const ViewClientTransaction = () => {
       {renderPagination()}
       <Container fluid className="px-0">
         <Modal show={showModal} onHide={() => setShowModal(false)} size="lg" centered scrollable>
-          <Modal.Header closeButton className="bg-light border-bottom">
-            <Modal.Title className="d-flex align-items-center gap-2">
-              <FaClipboard className="text-primary" /><span className="fs-5">Client Transaction Details</span>
-              <Button variant="outline-warning" size="sm" className="ms-auto rounded-pill fw-bold fs-6 text-center justify-content-center align-items-center d-flex gap-1 text-dark"
-                onClick={downloadPDF} disabled={isPdfLoading} title="Download as PDF">
-                {isPdfLoading ? <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" className="me-1" /> : <FaFilePdf className="me-1" />}PDF
-              </Button>
-            </Modal.Title>
-          </Modal.Header>
-          <Modal.Body id="pdf-content" className="px-3 py-2">
-            {selectedTransaction && (
-              <div>
-                <Row className="g-3 mb-3">
-                  <Col xs={12} sm={6}>
-                    <p><FaUser className="me-2 text-secondary" /><strong>Client Name:</strong> {selectedTransaction.clientName?.clientName || "N/A"}</p>
-                    <p><FaWrench className="me-2 text-secondary" /><strong>Query License:</strong> {selectedTransaction.query_license?.query_license || "N/A"}</p>
-                    <p><FaWrench className="me-2 text-secondary" /><strong>Mining License:</strong> {selectedTransaction.mining_license?.mining_license || "N/A"}</p>
-                    <p><FaMapMarkerAlt className="me-2 text-secondary" /><strong>Nearby Village:</strong> {selectedTransaction.near_village?.near_village || "N/A"}</p>
-                  </Col>
-                  <Col xs={12} sm={6}>
-                    <p><FaCalendarAlt className="me-2 text-secondary" /><strong>Created At:</strong> {formatDate(selectedTransaction.clientCreatedAt)} {formatTime(selectedTransaction.clientCreatedAt)}</p>
-                    <p><FaCalendarAlt className="me-2 text-secondary" /><strong>Last Updated At:</strong> {formatDate(selectedTransaction.clientUpdatedAt)} {formatTime(selectedTransaction.clientUpdatedAt)}</p>
-                  </Col>
-                </Row>
-                <Row className="g-3 text-center mb-3">
-                  <Col xs={12} md={4}><div className="bg-light rounded shadow-sm p-2"><p className="mb-1 fw-bold text-dark">Total Amount</p><p className="text-success"><FaRupeeSign /> {selectedTransaction.totalAmount?.toFixed(2)}</p></div></Col>
-                  <Col xs={12} md={4}><div className="bg-light rounded shadow-sm p-2"><p className="mb-1 fw-bold text-dark">Received Amount</p><p className="text-primary"><FaRupeeSign /> {selectedTransaction.totalAmountclient?.toFixed(2)}</p></div></Col>
-                  <Col xs={12} md={4}><div className="bg-light rounded shadow-sm p-2"><p className="mb-1 fw-bold text-dark">Remaining Amount</p><p className="text-danger"><FaRupeeSign /> {(selectedTransaction.remainingAmount || (selectedTransaction.totalAmount - selectedTransaction.totalAmountclient)).toFixed(2)}</p></div></Col>
-                </Row>
-                <Row className="mb-3">
-                  <Col xs={12}>
-                    <p><strong>Payment Status:</strong> <Button variant={selectedTransaction.paymentstatus === "pending" ? "danger" : "success"} onClick={() => togglePaymentStatus(selectedTransaction.id)}
-                      className="rounded-pill text-capitalize fw-bold fs-6 ms-2" size="sm" disabled={paymentStatusLoadingId === selectedTransaction.id}>
-                      {paymentStatusLoadingId === selectedTransaction.id ? <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" className="me-1" /> : selectedTransaction.paymentstatus}
-                    </Button></p>
-                    <p><strong>Transaction Description:</strong> {selectedTransaction.description || "N/A"}</p>
-                  </Col>
-                </Row>
-                <hr />
-                <h6 className="text-secondary mb-3"><FaWrench className="me-2" />Work Progress Stages</h6>
-                <div className="table-responsive">
-                  <Table bordered hover className="text-center align-middle">
-                    <thead className="table-light">
-                      <tr><th>S.No</th><th>Company Stage</th><th>Company Description</th><th>Work Status</th><th>Client Stage</th><th>Client Description</th><th>Stage Date</th></tr>
-                    </thead>
-                    <tbody>
-                      {Array.from({ length: Math.max(selectedTransaction.workingStage?.length || 0, selectedTransaction.workingStageclient?.length || 0) }).map((_, index) => {
-                        const companyStage = selectedTransaction.workingStage?.[index];
-                        const clientStage = selectedTransaction.workingStageclient?.[index];
-                        const workStatus = companyStage?.workstatus || "incomplete";
-                        const isStageLoading = workStatusLoadingId && workStatusLoadingId.transactionId === selectedTransaction.id && workStatusLoadingId.stageIndex === index;
-                        return (
-                          <tr key={index}>
-                            <td>{index + 1}</td>
-                            <td>{companyStage?.workingStage || "N/A"}</td>
-                            <td>{companyStage?.workingDescription || "N/A"}</td>
-                            <td>{companyStage ? (<Button variant={workStatus === "incomplete" ? "danger" : "success"} onClick={() => toggleWorkStatus(selectedTransaction.id, index)}
-                              className="rounded-pill text-capitalize fw-bold d-flex align-items-center justify-content-center mx-auto" size="sm" disabled={isStageLoading} style={{ minWidth: '120px' }}>
-                              {isStageLoading ? <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" className="me-1" /> : (workStatus === "incomplete" ? <><FaTimesCircle className="me-1" />Incomplete</> : <><FaCheckCircle className="me-1" />Complete</>)}
-                            </Button>) : ("N/A")}</td>
-                            <td>{clientStage?.workingStageclient || "N/A"}</td>
-                            <td>{clientStage?.workingDescriptionclient || "N/A"}</td>
-                            <td>{clientStage?.stageDate ? (<div><div className="fw-bold text-primary">{formatDate(clientStage.stageDate)}</div><small className="text-muted">{formatTime(clientStage.stageDate)}</small></div>) : (<span className="text-muted">No date</span>)}</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </Table>
-                </div>
+          <Modal.Header closeButton closeVariant="white" className="bg-slate-900 text-white border-0 py-2.5 px-3">
+            <div className="flex items-center justify-between gap-2 w-full pr-2 min-w-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <FaClipboard className="text-amber-400 shrink-0" />
+                <span className="text-sm sm:text-base font-bold truncate">Transaction Details</span>
               </div>
-            )}
+              <Button
+                variant="warning"
+                size="sm"
+                className="rounded-pill fw-bold d-inline-flex align-items-center gap-1 text-dark shrink-0 px-2.5 py-1 text-xs"
+                onClick={downloadPDF}
+                disabled={isPdfLoading}
+                title="Download as PDF"
+              >
+                {isPdfLoading ? <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" /> : <FaFilePdf />}
+                <span>PDF</span>
+              </Button>
+            </div>
+          </Modal.Header>
+          <Modal.Body id="pdf-content" className="p-3 bg-slate-50">
+            {selectedTransaction && (() => {
+              const totalAmt = Number(selectedTransaction.totalAmount) || 0;
+              const paidAmt = Number(selectedTransaction.totalAmountclient) || 0;
+              const dueAmt = selectedTransaction.remainingAmount !== undefined && selectedTransaction.remainingAmount !== null
+                ? Number(selectedTransaction.remainingAmount)
+                : totalAmt - paidAmt;
+              const stageCount = Math.max(
+                selectedTransaction.workingStage?.length || 0,
+                selectedTransaction.workingStageclient?.length || 0,
+              );
+
+              return (
+                <div className="space-y-3">
+                  {/* Client Meta Grid */}
+                  <div className="ui-card p-3">
+                    <div className="flex items-start justify-between gap-2 mb-2.5">
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-slate-900 m-0 flex items-center gap-1.5 truncate">
+                          <FaUser className="text-indigo-600 shrink-0 w-3.5 h-3.5" />
+                          <span className="truncate">{selectedTransaction.clientName?.clientName || "N/A"}</span>
+                        </p>
+                        <p className="text-[11px] text-slate-400 m-0 mt-0.5">
+                          {formatDate(selectedTransaction.clientCreatedAt)} · {formatTime(selectedTransaction.clientCreatedAt)}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => togglePaymentStatus(selectedTransaction.id)}
+                        disabled={paymentStatusLoadingId === selectedTransaction.id}
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase border shrink-0 transition ${
+                          selectedTransaction.paymentstatus === "pending"
+                            ? "bg-rose-50 text-rose-700 border-rose-200"
+                            : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        }`}
+                      >
+                        {paymentStatusLoadingId === selectedTransaction.id ? "..." : selectedTransaction.paymentstatus}
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div className="rounded-lg bg-slate-50 border border-slate-100 p-2">
+                        <span className="block text-[10px] text-slate-400">Query Lic.</span>
+                        <span className="block font-semibold text-slate-800 truncate">{selectedTransaction.query_license?.query_license || "N/A"}</span>
+                      </div>
+                      <div className="rounded-lg bg-slate-50 border border-slate-100 p-2">
+                        <span className="block text-[10px] text-slate-400">Mining Lic.</span>
+                        <span className="block font-semibold text-slate-800 truncate">{selectedTransaction.mining_license?.mining_license || "N/A"}</span>
+                      </div>
+                      <div className="rounded-lg bg-slate-50 border border-slate-100 p-2">
+                        <span className="block text-[10px] text-slate-400">Village</span>
+                        <span className="block font-semibold text-slate-800 truncate">{selectedTransaction.near_village?.near_village || "N/A"}</span>
+                      </div>
+                      <div className="rounded-lg bg-slate-50 border border-slate-100 p-2">
+                        <span className="block text-[10px] text-slate-400">Updated</span>
+                        <span className="block font-semibold text-slate-800 truncate">{formatDate(selectedTransaction.clientUpdatedAt)}</span>
+                      </div>
+                    </div>
+
+                    {selectedTransaction.description && (
+                      <p className="mt-2.5 mb-0 text-xs text-slate-600 rounded-lg bg-amber-50/70 border border-amber-100 px-2.5 py-1.5">
+                        <strong>Note:</strong> {selectedTransaction.description}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* 3-Column Compact Amount KPIs */}
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="rounded-xl bg-white border border-slate-200 p-2 shadow-sm">
+                      <p className="text-[9px] font-semibold uppercase text-slate-400 m-0">Total</p>
+                      <p className="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5 mb-0 truncate">₹{totalAmt.toFixed(2)}</p>
+                    </div>
+                    <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-2 shadow-sm">
+                      <p className="text-[9px] font-semibold uppercase text-emerald-600 m-0">Received</p>
+                      <p className="text-xs sm:text-sm font-extrabold text-emerald-700 mt-0.5 mb-0 truncate">₹{paidAmt.toFixed(2)}</p>
+                    </div>
+                    <div className="rounded-xl bg-indigo-50 border border-indigo-200 p-2 shadow-sm">
+                      <p className="text-[9px] font-semibold uppercase text-indigo-600 m-0">Remaining</p>
+                      <p className="text-xs sm:text-sm font-extrabold text-indigo-700 mt-0.5 mb-0 truncate">₹{dueAmt.toFixed(2)}</p>
+                    </div>
+                  </div>
+
+                  {/* Work Progress Stages */}
+                  <div className="ui-card overflow-hidden">
+                    <div className="flex items-center gap-1.5 bg-slate-100 border-b border-slate-200 px-3 py-2 text-xs font-bold text-slate-700">
+                      <FaWrench className="w-3 h-3 text-slate-500" /> Work Progress Stages
+                    </div>
+
+                    {/* Mobile Stage Cards */}
+                    <div className="md:hidden divide-y divide-slate-100">
+                      {stageCount > 0 ? (
+                        Array.from({ length: stageCount }).map((_, index) => {
+                          const companyStage = selectedTransaction.workingStage?.[index];
+                          const clientStage = selectedTransaction.workingStageclient?.[index];
+                          const workStatus = companyStage?.workstatus || "incomplete";
+                          const isStageLoading = workStatusLoadingId && workStatusLoadingId.transactionId === selectedTransaction.id && workStatusLoadingId.stageIndex === index;
+                          return (
+                            <div key={index} className="p-2.5 space-y-1.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[11px] font-bold text-slate-500">Stage #{index + 1}</span>
+                                {companyStage && (
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleWorkStatus(selectedTransaction.id, index)}
+                                    disabled={isStageLoading}
+                                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold capitalize border transition ${
+                                      workStatus === "incomplete"
+                                        ? "bg-rose-50 text-rose-700 border-rose-200"
+                                        : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                    }`}
+                                  >
+                                    {isStageLoading ? "..." : workStatus === "incomplete" ? <><FaTimesCircle /> Incomplete</> : <><FaCheckCircle /> Complete</>}
+                                  </button>
+                                )}
+                              </div>
+                              <div className="grid grid-cols-2 gap-1.5 text-xs">
+                                <div className="rounded-lg bg-slate-50 border border-slate-100 p-2">
+                                  <span className="block text-[9px] uppercase text-slate-400">Company</span>
+                                  <span className="block font-semibold text-slate-800 truncate">{companyStage?.workingStage || "—"}</span>
+                                  <span className="block text-[11px] font-bold text-rose-600">{companyStage?.workingDescription ? `₹${companyStage.workingDescription}` : ""}</span>
+                                </div>
+                                <div className="rounded-lg bg-slate-50 border border-slate-100 p-2">
+                                  <span className="block text-[9px] uppercase text-slate-400">Client Paid</span>
+                                  <span className="block font-semibold text-slate-800 truncate">{clientStage?.workingStageclient || "—"}</span>
+                                  <span className="block text-[11px] font-bold text-emerald-600">
+                                    {clientStage?.workingDescriptionclient ? `₹${clientStage.workingDescriptionclient}` : ""}
+                                    {clientStage?.stageDate ? ` · ${formatDate(clientStage.stageDate)}` : ""}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })
+                      ) : (
+                        <div className="py-6 text-center text-xs text-slate-400">No stages added.</div>
+                      )}
+                    </div>
+
+                    {/* Desktop Stage Table */}
+                    <div className="hidden md:block table-responsive">
+                      <Table bordered hover className="text-center align-middle mb-0">
+                        <thead className="table-light">
+                          <tr><th>#</th><th>Company Stage</th><th>Amount</th><th>Work Status</th><th>Client Stage</th><th>Paid</th><th>Date</th></tr>
+                        </thead>
+                        <tbody>
+                          {Array.from({ length: stageCount }).map((_, index) => {
+                            const companyStage = selectedTransaction.workingStage?.[index];
+                            const clientStage = selectedTransaction.workingStageclient?.[index];
+                            const workStatus = companyStage?.workstatus || "incomplete";
+                            const isStageLoading = workStatusLoadingId && workStatusLoadingId.transactionId === selectedTransaction.id && workStatusLoadingId.stageIndex === index;
+                            return (
+                              <tr key={index}>
+                                <td>{index + 1}</td>
+                                <td>{companyStage?.workingStage || "N/A"}</td>
+                                <td>{companyStage?.workingDescription || "N/A"}</td>
+                                <td>{companyStage ? (<Button variant={workStatus === "incomplete" ? "danger" : "success"} onClick={() => toggleWorkStatus(selectedTransaction.id, index)}
+                                  className="rounded-pill text-capitalize fw-bold d-inline-flex align-items-center justify-content-center" size="sm" disabled={isStageLoading}>
+                                  {isStageLoading ? <Spinner as="span" animation="border" size="sm" className="me-1" /> : (workStatus === "incomplete" ? <><FaTimesCircle className="me-1" />Incomplete</> : <><FaCheckCircle className="me-1" />Complete</>)}
+                                </Button>) : ("N/A")}</td>
+                                <td>{clientStage?.workingStageclient || "N/A"}</td>
+                                <td>{clientStage?.workingDescriptionclient || "N/A"}</td>
+                                <td>{clientStage?.stageDate ? (<div><div className="fw-bold text-primary">{formatDate(clientStage.stageDate)}</div><small className="text-muted">{formatTime(clientStage.stageDate)}</small></div>) : (<span className="text-muted">—</span>)}</td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </Table>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
           </Modal.Body>
         </Modal>
 

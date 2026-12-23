@@ -251,8 +251,46 @@ const ViewVendorAccount = () => {
         </div>
       )}
 
-      {/* Table Card */}
-      <div className="ui-card overflow-hidden">
+      {/* Mobile Card List */}
+      <div className="md:hidden space-y-2.5">
+        {currentVendors.length > 0 ? (
+          currentVendors.map((vendor) => (
+            <div key={vendor.id} className="ui-card p-3">
+              <div className="flex items-start justify-between gap-2 mb-1.5">
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-slate-900 m-0 truncate capitalize">{vendor.vendorName || 'N/A'}</p>
+                  <p className="text-[11px] text-slate-500 m-0">{vendor.vendorMobile || 'No mobile'}</p>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleView(vendor)}
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-sky-200 bg-sky-50 text-sky-700"
+                    title="View"
+                  >
+                    <FaEye className="w-3 h-3" />
+                  </button>
+                  <EditComponent router={router} route="/vendor/account/edit" id={vendor.id} />
+                  <DeleteComponent confirmDelete={confirmDelete} transaction={vendor} />
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-500">
+                {vendor.near_village && (
+                  <span className="ui-pill bg-amber-50 text-amber-700 capitalize">{vendor.near_village}</span>
+                )}
+                <span className="ml-auto text-slate-400">{formatDate(vendor.createdAt)}</span>
+              </div>
+            </div>
+          ))
+        ) : (
+          <div className="ui-card py-10 text-center text-xs text-slate-400">
+            No vendor accounts found.
+          </div>
+        )}
+      </div>
+
+      {/* Desktop Table Card */}
+      <div className="hidden md:block ui-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -333,32 +371,57 @@ const ViewVendorAccount = () => {
 
       {/* Details Modal */}
       {showModal && selectedVendorAccount && (
-        <div className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-sm flex justify-center items-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg p-6 page-enter">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
-              <h3 className="font-bold text-lg text-slate-900 m-0">Vendor Account Details</h3>
+        <div
+          className="fixed inset-0 z-[1100] bg-slate-950/60 backdrop-blur-xs flex justify-center items-center p-3"
+          onClick={closeModal}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[85vh] overflow-hidden flex flex-col page-enter"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2 bg-slate-900 text-white px-3.5 py-2.5 shrink-0">
+              <h3 className="font-bold text-sm sm:text-base m-0 truncate">Vendor Account Details</h3>
               <button
+                type="button"
                 onClick={closeModal}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"
+                aria-label="Close"
+                className="flex h-7 w-7 items-center justify-center rounded-full text-slate-300 hover:bg-white/10 hover:text-white transition shrink-0"
               >
-                <FaTimes />
+                <FaTimes className="w-3.5 h-3.5" />
               </button>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-              {[
-                ['Name', selectedVendorAccount.vendorName],
-                ['Mobile', selectedVendorAccount.vendorMobile],
-                ['Village', selectedVendorAccount.near_village || 'NA'],
-                ['District', selectedVendorAccount.district || 'NA'],
-                ['State', selectedVendorAccount.state || 'NA'],
-                ['Country', selectedVendorAccount.country || 'NA'],
-                ['Created At', `${formatDate(selectedVendorAccount.createdAt)} ${formatTime(selectedVendorAccount.createdAt)}`],
-              ].map(([label, val]) => (
-                <div key={label} className="rounded-xl bg-slate-50 border border-slate-100 p-3">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 m-0">{label}</p>
-                  <p className="text-sm font-semibold text-slate-800 mt-0.5 mb-0 capitalize">{val}</p>
+            <div className="p-3 overflow-y-auto space-y-2.5 bg-slate-50">
+              {/* Primary Vendor Identity Card */}
+              <div className="rounded-xl bg-white border border-slate-200 p-3 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-sm sm:text-base font-extrabold text-slate-900 m-0 capitalize truncate">
+                    {selectedVendorAccount.vendorName || 'N/A'}
+                  </p>
+                  <p className="text-[11px] text-slate-500 m-0 mt-0.5">
+                    {selectedVendorAccount.vendorMobile || 'No mobile'}
+                  </p>
                 </div>
-              ))}
+                <span className="rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 px-2.5 py-0.5 text-[10px] font-bold shrink-0">
+                  {formatDate(selectedVendorAccount.createdAt)}
+                </span>
+              </div>
+
+              {/* Compact 2-Column Metadata Grid */}
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                {[
+                  ['Village', selectedVendorAccount.near_village || 'N/A'],
+                  ['District', selectedVendorAccount.district || 'N/A'],
+                  ['State', selectedVendorAccount.state || 'N/A'],
+                  ['Country', selectedVendorAccount.country || 'N/A'],
+                  ['Created Time', formatTime(selectedVendorAccount.createdAt)],
+                  ['Updated', formatDate(selectedVendorAccount.updatedAt || selectedVendorAccount.createdAt)],
+                ].map(([label, val]) => (
+                  <div key={label} className="rounded-xl bg-white border border-slate-200/80 p-2.5 min-w-0">
+                    <p className="text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider text-slate-400 m-0">{label}</p>
+                    <p className="text-xs sm:text-sm font-semibold text-slate-800 mt-0.5 mb-0 capitalize truncate">{val}</p>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
