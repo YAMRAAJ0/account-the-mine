@@ -94,7 +94,7 @@
 
 //       {/* Brand Name */}
 //       <Container className="text-center py-4">
-//         <h2 className="fw-bold text-warning">JODHPUR MINES</h2>
+//         <h2 className="fw-bold text-warning">ACCOUNTS MANAGEMENT</h2>
 //         <p className="text-light fs-5 fw-medium">Financial Management System Dashboard</p>
 //       </Container>
 
@@ -244,7 +244,7 @@ const Dashboard = () => {
 
       {/* Branding Section. In This section contains the brand name and tagline. */}
       <Container className="text-center py-4">
-        <h2 className="fw-bold text-warning">JODHPUR MINES</h2>
+        <h2 className="fw-bold text-warning">ACCOUNTS MANAGEMENT</h2>
         <p className="text-light fs-5 fw-medium">
           Financial Management System Dashboard
         </p>

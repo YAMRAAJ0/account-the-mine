@@ -59,9 +59,9 @@ export default function Navbar() {
     () =>
       user?.sessions?.[0]?.createdAt
         ? new Date(user.sessions[0].createdAt).toLocaleTimeString([], {
-            hour: '2-digit',
-            minute: '2-digit',
-          })
+          hour: '2-digit',
+          minute: '2-digit',
+        })
         : 'N/A',
     [user],
   )
@@ -70,9 +70,9 @@ export default function Navbar() {
     () =>
       user?.sessions?.[0]?.expiresAt
         ? new Date(user.sessions[0].expiresAt).toLocaleTimeString([], {
-            hour: '2-digit',
-            minute: '2-digit',
-          })
+          hour: '2-digit',
+          minute: '2-digit',
+        })
         : 'N/A',
     [user],
   )
@@ -117,7 +117,7 @@ export default function Navbar() {
         if (match) return `${item.title} / ${match.title}`
       }
     }
-    return 'Jodhpur Mines'
+    return 'Accounts Management'
   }, [navigation, isActive])
 
   const renderNavContent = (onNavigate) => (
@@ -126,19 +126,12 @@ export default function Navbar() {
       <div className="flex h-16 shrink-0 items-center justify-between px-5 border-b border-slate-800">
         <Link
           href="/"
-         
           onClick={onNavigate}
-          className="flex items-center gap-3 no-underline group"
+          className="flex items-center no-underline"
         >
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/15 border border-amber-400/30 p-1.5 shadow-sm transition group-hover:scale-105">
-            <img alt="Jodhpur Mines" src="/png.png" className="h-full w-full object-contain" />
-          </div>
-          <div className="flex flex-col leading-tight">
-            <span className="text-sm font-extrabold tracking-tight text-white">Jodhpur Mines</span>
-            <span className="text-[10px] font-semibold uppercase tracking-widest text-amber-400">
-              Financial Ledger
-            </span>
-          </div>
+          <span className="text-base font-extrabold tracking-tight text-white">
+            Accounts <span className="text-amber-400">Management</span>
+          </span>
         </Link>
 
         {mobileOpen && (
@@ -200,7 +193,7 @@ export default function Navbar() {
                         <Link
                           key={child.href}
                           href={child.href}
-                         
+
                           onClick={onNavigate}
                           className={classNames(
                             'flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium no-underline transition-all duration-150',
@@ -230,7 +223,7 @@ export default function Navbar() {
             <Link
               key={item.title}
               href={item.href}
-             
+
               onClick={onNavigate}
               className={classNames(
                 'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold no-underline transition-all duration-150',

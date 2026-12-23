@@ -30,31 +30,6 @@ const FEATURES = [
   },
 ];
 
-const BrandMark = () => (
-  <svg
-    viewBox="0 0 36 36"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    className="h-6 w-6 text-amber-400"
-    aria-hidden="true"
-  >
-    <path
-      d="M18 3L31 10.5V25.5L18 33L5 25.5V10.5L18 3Z"
-      stroke="currentColor"
-      strokeWidth="2.2"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M18 11L24.5 14.75V22.25L18 26L11.5 22.25V14.75L18 11Z"
-      fill="currentColor"
-      fillOpacity="0.22"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
-
 const LoginForm = () => {
   const { login, isLoading, error } = useAuth();
 
@@ -93,18 +68,10 @@ const LoginForm = () => {
         <div className="pointer-events-none absolute -bottom-32 -left-24 h-96 w-96 rounded-full bg-indigo-500/20 blur-3xl" />
 
         {/* Brand */}
-        <div className="relative z-10 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-500/15 border border-amber-400/30">
-            <BrandMark />
-          </div>
-          <div className="leading-tight">
-            <span className="block text-base font-extrabold tracking-tight text-white">
-              JODHPUR <span className="text-amber-400">MINES</span>
-            </span>
-            <span className="block text-[11px] font-semibold uppercase tracking-widest text-slate-400">
-              Financial Ledger
-            </span>
-          </div>
+        <div className="relative z-10 flex items-center">
+          <span className="text-xl font-extrabold tracking-tight text-white">
+            Accounts <span className="text-amber-400">Management</span>
+          </span>
         </div>
 
         {/* Copy + Highlights */}
@@ -139,7 +106,7 @@ const LoginForm = () => {
 
         {/* Footer */}
         <div className="relative z-10 flex items-center justify-between text-xs text-slate-500">
-          <span>&copy; {new Date().getFullYear()} Jodhpur Mining Corporation</span>
+          <span>&copy; {new Date().getFullYear()} Accounts Management</span>
           <span className="inline-flex items-center gap-1.5 text-emerald-400">
             <FaShieldAlt className="text-[11px]" /> Protected Workspace
           </span>
@@ -151,15 +118,9 @@ const LoginForm = () => {
         <div className="w-full max-w-md page-enter">
           {/* Mobile Brand Header */}
           <div className="lg:hidden flex flex-col items-center text-center mb-7">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-900 shadow-md mb-3">
-              <BrandMark />
-            </div>
             <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 m-0">
-              JODHPUR <span className="text-amber-600">MINES</span>
+              Accounts <span className="text-amber-600">Management</span>
             </h1>
-            <p className="text-xs font-medium uppercase tracking-wider text-slate-500 mt-1 mb-0">
-              Financial Ledger
-            </p>
           </div>
 
           <div className="rounded-3xl border border-slate-200 bg-white p-7 sm:p-9 shadow-sm">
@@ -261,7 +222,7 @@ const LoginForm = () => {
           </div>
 
           <p className="lg:hidden mt-6 text-center text-xs text-slate-400 m-0">
-            &copy; {new Date().getFullYear()} Jodhpur Mining Corporation
+            &copy; {new Date().getFullYear()} Accounts Management
           </p>
         </div>
       </div>

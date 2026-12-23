@@ -227,7 +227,7 @@ const Header = () => {
 
         {/* Brand name: always visible */}
         <Navbar.Brand as={Link} href="/dashboard" className="fs-5 fw-bold">
-          JODHPUR MINES
+          ACCOUNTS MANAGEMENT
         </Navbar.Brand>
 
         {/* Toggle button for mobile menu */}

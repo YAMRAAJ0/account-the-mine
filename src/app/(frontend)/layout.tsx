@@ -16,8 +16,8 @@ const inter = Inter({
 })
 
 export const metadata = {
-  description: 'Financial Ledger & Cash Management System for Jodhpur Mines',
-  title: 'Jodhpur Mines — Financial Ledger',
+  description: 'Accounts Management & Financial Ledger System',
+  title: 'Accounts Management',
 }
 
 export const dynamic = 'force-dynamic'
