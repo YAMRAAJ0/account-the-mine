@@ -159,21 +159,24 @@ const AddVendorAccount = () => {
   };
 
   return (
-    <div className="pt-16 px-4">
-      <div className="max-w-4xl mx-auto bg-white rounded-lg shadow p-6">
-        <h4 className="text-center mb-6 font-bold text-lg">Add New Vendor Account</h4>
+    <div className="ui-page page-enter">
+      <div className="max-w-3xl mx-auto ui-card p-4 sm:p-6">
+        <div className="text-center mb-4">
+          <h4 className="font-extrabold text-base sm:text-lg text-slate-900 m-0">Add Vendor Account</h4>
+          <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 mb-0">Fill in vendor contact and location details</p>
+        </div>
 
         {showAlert && (
-          <div className={`p-3 mb-4 rounded ${alertType === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+          <div className={`p-2.5 mb-3 rounded-xl text-xs sm:text-sm font-medium border ${alertType === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-red-50 border-red-200 text-red-700'}`}>
             {alertMessage}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <form onSubmit={handleSubmit} className="space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {/* Vendor Name */}
             <div>
-              <label className="block font-semibold mb-1">
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Vendor Name <span className="text-red-500">*</span>
               </label>
               <input
@@ -183,13 +186,13 @@ const AddVendorAccount = () => {
                 onChange={handleChange}
                 placeholder="Enter vendor name"
                 required
-                className="w-full border rounded px-3 py-2"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 focus:bg-white transition"
               />
             </div>
 
             {/* Mobile Number */}
             <div>
-              <label className="block font-semibold mb-1">
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Mobile Number <span className="text-red-500">*</span>
               </label>
               <input
@@ -200,14 +203,14 @@ const AddVendorAccount = () => {
                 onChange={handleChange}
                 placeholder="Enter 10-digit number"
                 required
-                className="w-full border rounded px-3 py-2"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 focus:bg-white transition"
               />
             </div>
           </div>
 
           {/* State */}
           <div>
-            <label className="block font-semibold mb-1">
+            <label className="block text-xs font-semibold text-slate-600 mb-1">
               State <span className="text-red-500">*</span>
             </label>
             <select
@@ -215,7 +218,7 @@ const AddVendorAccount = () => {
               value={formData.state}
               onChange={handleChange}
               required
-              className="w-full border rounded px-3 py-2"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 focus:bg-white transition"
             >
               <option value="">-- Select State --</option>
               {states.map(s => (
@@ -226,7 +229,7 @@ const AddVendorAccount = () => {
 
           {/* District */}
           <div>
-            <label className="block font-semibold mb-1">
+            <label className="block text-xs font-semibold text-slate-600 mb-1">
               District <span className="text-red-500">*</span>
             </label>
             {isOtherDistrict ? (
@@ -238,7 +241,7 @@ const AddVendorAccount = () => {
                   required
                   value={formData.district}
                   onChange={handleChange}
-                  className="flex-1 border rounded px-3 py-2"
+                  className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 focus:bg-white transition"
                 />
                 <button
                   type="button"
@@ -246,9 +249,9 @@ const AddVendorAccount = () => {
                     setIsOtherDistrict(false);
                     setFormData({ ...formData, district: '', tehsil: '', near_village: '' });
                   }}
-                  className="p-2 bg-red-100 rounded hover:bg-red-200"
+                  className="p-2 bg-red-50 border border-red-200 text-red-600 rounded-xl hover:bg-red-100 transition"
                 >
-                  <FaXmark size={20} />
+                  <FaXmark size={18} />
                 </button>
               </div>
             ) : (
@@ -257,7 +260,7 @@ const AddVendorAccount = () => {
                 value={formData.district}
                 onChange={handleChange}
                 required
-                className="w-full border rounded px-3 py-2"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 focus:bg-white transition"
               >
                 <option value="">-- Select District --</option>
                 {districts.map(d => (
@@ -269,31 +272,34 @@ const AddVendorAccount = () => {
 
           {/* Village */}
           <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">
+              Village
+            </label>
             <input
               type="text"
               name="near_village"
               value={formData.near_village}
               onChange={handleChange}
-              placeholder="Other Village"
-              className="w-full border rounded px-3 py-2"
+              placeholder="Nearby / Other Village"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 focus:bg-white transition"
             />
           </div>
 
           {/* Buttons */}
-          <div className="flex justify-center gap-3 pt-4">
+          <div className="grid grid-cols-2 sm:flex sm:justify-center gap-2.5 pt-2">
             <button
               type="submit"
               disabled={isSubmitting}
-              className={`px-5 py-2 rounded text-white font-semibold ${isSubmitting ? 'bg-gray-400' : 'bg-green-600 hover:bg-green-700'}`}
+              className={`rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold text-white whitespace-nowrap transition shadow-sm ${isSubmitting ? 'bg-slate-400' : 'bg-slate-900 hover:bg-slate-800'}`}
             >
-              {isSubmitting ? 'Processing...' : 'Create Vendor Account'}
+              {isSubmitting ? 'Saving...' : 'Create Vendor'}
             </button>
             <button
               type="button"
               onClick={resetForm}
-              className="px-5 py-2 rounded bg-gray-300 hover:bg-gray-400 font-semibold"
+              className="rounded-xl border border-slate-200 bg-slate-100 px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-200 whitespace-nowrap transition"
             >
-              Reset Form
+              Reset
             </button>
           </div>
         </form>

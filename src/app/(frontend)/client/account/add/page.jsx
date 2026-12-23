@@ -94,8 +94,24 @@ const AddClientAccount = ({ isGuest = false }) => {
     }
   };
 
-  // Reset form back to initial values (UNCHANGED)
-  const resetForm = () => { /* ... your resetForm logic is fine ... */ };
+  const resetForm = () => {
+    setFormData({
+      clientName: '',
+      clientMobile: '',
+      query_license: '',
+      mining_license: '',
+      country: 'India',
+      state: '',
+      district: '',
+      tehsil: '',
+      near_village: '',
+    });
+    setDistricts([]);
+    setTehsils([]);
+    setVillages([]);
+    setIsOtherDistrict(false);
+    setValidated(false);
+  };
 
   const getFormattedDate = () => new Date().toISOString();
 
@@ -177,49 +193,47 @@ const AddClientAccount = ({ isGuest = false }) => {
 
   // The rest of the component renders for authorized users (admin, manager, or guest)
   return (
-    <div className="pt-16">
-     
-      
-      {/* The entire form structure below is UNCHANGED */}
-      <Container className="mt-4 bg-light rounded-4 p-4 shadow w-100 w-md-75 w-xl-50 mx-auto my-5">
-        <h4 className="text-center mb-3 fw-bold">Add New Client Account</h4>
+    <div className="ui-page page-enter">
+      <div className="max-w-3xl mx-auto ui-card p-4 sm:p-6">
+        <div className="text-center mb-4">
+          <h4 className="font-extrabold text-base sm:text-lg text-slate-900 m-0">Add Client Account</h4>
+          <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 mb-0">Fill in client license and location details</p>
+        </div>
 
         {showAlert && (
-          <Alert variant={alertVariant} dismissible onClose={() => setShowAlert(false)}>
+          <Alert variant={alertVariant} dismissible onClose={() => setShowAlert(false)} className="text-xs sm:text-sm py-2">
             {alertMessage}
           </Alert>
         )}
 
         <Form noValidate validated={validated} onSubmit={handleSubmit}>
-          <Row>
+          <Row className="g-2.5 g-sm-3">
             <Col md={6}>
-              <Form.Group className="mb-3">
-                <Form.Label className="fw-bold fs-5">Client Name <span className="text-danger">*</span></Form.Label>
-                <Form.Control type="text" name="clientName"  value={formData.clientName} onChange={handleChange} placeholder="Enter client name" />
-          
+              <Form.Group className="mb-2.5">
+                <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">Client Name <span className="text-danger">*</span></Form.Label>
+                <Form.Control type="text" name="clientName" required value={formData.clientName} onChange={handleChange} placeholder="Enter client name" />
               </Form.Group>
 
-              <Form.Group className="mb-3">
-                <Form.Label className="fw-bold fs-5">Mobile Number <span className="text-danger">*</span></Form.Label>
+              <Form.Group className="mb-2.5">
+                <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">Mobile Number <span className="text-danger">*</span></Form.Label>
                 <Form.Control type="tel" name="clientMobile" required pattern="[0-9]{10}" value={formData.clientMobile} onChange={handleChange} placeholder="Enter 10-digit number" />
                 <Form.Control.Feedback type="invalid">Enter a valid 10-digit number.</Form.Control.Feedback>
               </Form.Group>
 
-              <Form.Group className="mb-3">
-                <Form.Label className="fw-bold fs-5">Query License </Form.Label>
-                <Form.Control type="text" name="query_license" value={formData.query_license} onChange={handleChange} placeholder="Enter query license"/>
-                
+              <Form.Group className="mb-2.5">
+                <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">Query License</Form.Label>
+                <Form.Control type="text" name="query_license" value={formData.query_license} onChange={handleChange} placeholder="Enter query license" />
               </Form.Group>
 
-              <Form.Group className="mb-3">
-                <Form.Label className="fw-bold fs-5">Mining License</Form.Label>
-                <Form.Control type="text" name="mining_license" value={formData.mining_license} onChange={handleChange} placeholder="Enter mining license"/>
+              <Form.Group className="mb-2.5">
+                <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">Mining License</Form.Label>
+                <Form.Control type="text" name="mining_license" value={formData.mining_license} onChange={handleChange} placeholder="Enter mining license" />
               </Form.Group>
             </Col>
 
             <Col md={6}>
-              <Form.Group className="mb-3">
-                <Form.Label className="fw-bold fs-5">State <span className="text-danger">*</span></Form.Label>
+              <Form.Group className="mb-2.5">
+                <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">State <span className="text-danger">*</span></Form.Label>
                 <Form.Select name="state" value={formData.state} onChange={handleChange} required>
                   <option value="">-- Select State --</option>
                   {states.map(s => <option key={s} value={s}>{s}</option>)}
@@ -227,13 +241,13 @@ const AddClientAccount = ({ isGuest = false }) => {
                 <Form.Control.Feedback type="invalid">State is required.</Form.Control.Feedback>
               </Form.Group>
 
-              <Form.Group className="mb-3">
-                <Form.Label className="fw-bold fs-5">District <span className="text-danger">*</span></Form.Label>
+              <Form.Group className="mb-2.5">
+                <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">District <span className="text-danger">*</span></Form.Label>
                 {isOtherDistrict ? (
                   <div className="d-flex align-items-center gap-2">
                     <Form.Control type="text" name="district" placeholder="Enter district" pattern="^[a-z ]+$" required value={formData.district} onChange={handleChange} />
-                    <Button variant="outline-danger" onClick={() => { setIsOtherDistrict(false); setFormData({ ...formData, district: '', tehsil: '', near_village: '' }); }}>
-                      <FaXmark size={20} className="text-center fw-bold fs-5"/>
+                    <Button variant="outline-danger" size="sm" onClick={() => { setIsOtherDistrict(false); setFormData({ ...formData, district: '', tehsil: '', near_village: '' }); }}>
+                      <FaXmark size={16} />
                     </Button>
                   </div>
                 ) : (
@@ -245,8 +259,8 @@ const AddClientAccount = ({ isGuest = false }) => {
                 <Form.Control.Feedback type="invalid">District is required.</Form.Control.Feedback>
               </Form.Group>
 
-              <Form.Group className="mb-3">
-                <Form.Label className="fw-bold fs-5">Tehsil <span className="text-danger">*</span></Form.Label>
+              <Form.Group className="mb-2.5">
+                <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">Tehsil <span className="text-danger">*</span></Form.Label>
                 {isOtherDistrict ? (
                   <Form.Control type="text" name="tehsil" placeholder="Enter tehsil" pattern="^[a-z ]+$" required value={formData.tehsil} onChange={handleChange} />
                 ) : (
@@ -258,8 +272,8 @@ const AddClientAccount = ({ isGuest = false }) => {
                 <Form.Control.Feedback type="invalid">Tehsil is required.</Form.Control.Feedback>
               </Form.Group>
 
-              <Form.Group className="mb-3">
-                <Form.Label className="fw-bold fs-5">Nearby Village <span className="text-danger">*</span></Form.Label>
+              <Form.Group className="mb-2.5">
+                <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">Nearby Village <span className="text-danger">*</span></Form.Label>
                 {isOtherDistrict ? (
                   <Form.Control type="text" name="near_village" placeholder="Enter village" pattern="^[a-z ]+$" required value={formData.near_village} onChange={handleChange} />
                 ) : (
@@ -273,14 +287,24 @@ const AddClientAccount = ({ isGuest = false }) => {
             </Col>
           </Row>
 
-          <div className="text-center mt-4 d-flex justify-content-center gap-2 flex-wrap">
-            <Button type="submit" variant="success" className="fw-bold fs-5" disabled={isSubmitting}>
-              {isSubmitting ? 'Processing...' : 'Create Client Account'}
-            </Button>
-            <Button type="button" variant="secondary" className="fw-bold fs-5" onClick={resetForm}>Reset Form</Button>
+          <div className="grid grid-cols-2 sm:flex sm:justify-center gap-2.5 pt-3">
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className={`rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold text-white whitespace-nowrap transition shadow-sm ${isSubmitting ? 'bg-slate-400' : 'bg-slate-900 hover:bg-slate-800'}`}
+            >
+              {isSubmitting ? 'Saving...' : 'Create Client'}
+            </button>
+            <button
+              type="button"
+              onClick={resetForm}
+              className="rounded-xl border border-slate-200 bg-slate-100 px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-200 whitespace-nowrap transition"
+            >
+              Reset
+            </button>
           </div>
         </Form>
-      </Container>
+      </div>
     </div>
   );
 };
