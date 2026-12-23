@@ -77,7 +77,7 @@ const AddClientVoucher = () => {
   const fetchClients = async () => {
     setLoadingClients(true);
     try {
-      const res = await fetch('/api/client-accounts?limit=100000');
+      const res = await fetch('/api/client-accounts?limit=100');
       if (res.ok) {
         setClients((await res.json()).docs || []);
       } else {

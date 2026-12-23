@@ -1,86 +1,111 @@
 const navItems = {
   admin: [
     {
-      title: "Client Accounts",
-      href: "/client/account"
+      title: 'Dashboard',
+      href: '/',
+      icon: 'dashboard',
     },
     {
-      title: "Client Transactions",
-      href: "/client/transaction"
+      title: 'Clients',
+      icon: 'clients',
+      children: [
+        { title: 'Accounts', href: '/client/account' },
+        { title: 'Transactions', href: '/client/transaction' },
+      ],
     },
     {
-      title: "Vendor Accounts",
-      href: "/vendor/account"
+      title: 'Vendors',
+      icon: 'vendors',
+      children: [
+        { title: 'Accounts', href: '/vendor/account' },
+        { title: 'Transactions', href: '/vendor/transaction' },
+      ],
     },
     {
-      title: "Vendor Transactions",
-      href: "/vendor/transaction"
+      title: 'Expense',
+      href: '/expense',
+      icon: 'expense',
     },
     {
-      title: "Expense",
-      href: "/expense"
+      title: 'Cash Management',
+      href: '/account',
+      icon: 'cash',
     },
     {
-      title: "Cash Management",
-      href: "/account"
-    },
-    {
-      title: "Access Control",
-      href: "/access-control"
+      title: 'Access Control',
+      href: '/access-control',
+      icon: 'access',
     },
   ],
 
   manager: [
     {
-      title: "Client Accounts",
-      href: "/client/account"
+      title: 'Dashboard',
+      href: '/',
+      icon: 'dashboard',
     },
     {
-      title: "Client Transactions",
-      href: "/client/transaction"
+      title: 'Clients',
+      icon: 'clients',
+      children: [
+        { title: 'Accounts', href: '/client/account' },
+        { title: 'Transactions', href: '/client/transaction' },
+      ],
     },
     {
-      title: "Vendor Accounts",
-      href: "/vendor/account"
+      title: 'Vendors',
+      icon: 'vendors',
+      children: [
+        { title: 'Accounts', href: '/vendor/account' },
+        { title: 'Transactions', href: '/vendor/transaction' },
+      ],
     },
     {
-      title: "Vendor Transactions",
-      href: "/vendor/transaction"
-    },
-    {
-      title: "Cash Management", href: "/account"   
+      title: 'Cash Management',
+      href: '/account',
+      icon: 'cash',
     },
   ],
 
   staff: [
     {
-      title: "Client Accounts",
-      href: "/client/account"
+      title: 'Dashboard',
+      href: '/',
+      icon: 'dashboard',
     },
     {
-      title: "Client Transactions",
-      href: "/client/transaction"
+      title: 'Clients',
+      icon: 'clients',
+      children: [
+        { title: 'Accounts', href: '/client/account' },
+        { title: 'Transactions', href: '/client/transaction' },
+      ],
     },
     {
-      title: "Vendor Accounts",
-      href: "/vendor/account"
-    },
-    {
-      title: "Vendor Transactions",
-      href: "/vendor/transaction"
+      title: 'Vendors',
+      icon: 'vendors',
+      children: [
+        { title: 'Accounts', href: '/vendor/account' },
+        { title: 'Transactions', href: '/vendor/transaction' },
+      ],
     },
   ],
+
   guest: [
     {
-      title: "Add Client Voucher",
-      href: "/client/transaction/add-voucher"
+      title: 'Dashboard',
+      href: '/',
+      icon: 'dashboard',
     },
     {
-      title: "Add New Client Account",
-      href: "/client/account/add"
+      title: 'Clients',
+      icon: 'clients',
+      children: [
+        { title: 'Add Account', href: '/client/account/add' },
+        { title: 'Add Voucher', href: '/client/transaction/add-voucher' },
+      ],
     },
   ],
-};
+}
 
-
-export default navItems;
+export default navItems

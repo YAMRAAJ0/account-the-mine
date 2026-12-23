@@ -44,7 +44,7 @@ const VoucherClientTransaction = () => {
       setIsLoading(true);
       setError("");
       try {
-        const res = await axios.get("/api/client-transaction?limit=100000");
+        const res = await axios.get("/api/client-transaction?limit=100&where[source][equals]=guest");
         if (!res.data || !Array.isArray(res.data.docs)) {
           throw new Error("Invalid response format from server");
         }

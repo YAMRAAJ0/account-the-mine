@@ -3,6 +3,9 @@ import { query } from '@/lib/db'
 import { hashPassword, type UserRole } from '@/lib/auth'
 import { requireAuth } from '@/lib/collections'
 
+const VALID_ROLES = new Set<UserRole>(['admin', 'manager', 'staff', 'guest'])
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 export async function GET(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   const auth = requireAuth(req, ['admin'])
   if ('response' in auth) return auth.response
@@ -28,15 +31,31 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
     const sets: string[] = ['"updatedAt" = $1']
     const values: unknown[] = [new Date().toISOString()]
 
-    if (body.email) {
-      values.push(body.email.trim().toLowerCase())
+    if (body.email !== undefined) {
+      const email = body.email.trim().toLowerCase()
+      if (!EMAIL_RE.test(email)) {
+        return NextResponse.json({ error: 'Please provide a valid email address.' }, { status: 400 })
+      }
+      values.push(email)
       sets.push(`email = $${values.length}`)
     }
-    if (body.role) {
+    if (body.role !== undefined) {
+      if (!VALID_ROLES.has(body.role)) {
+        return NextResponse.json({ error: 'Invalid role specified.' }, { status: 400 })
+      }
+      if (id === auth.user.id && body.role !== 'admin') {
+        return NextResponse.json(
+          { error: 'You cannot remove admin role from your own active account.' },
+          { status: 400 },
+        )
+      }
       values.push(body.role)
       sets.push(`role = $${values.length}`)
     }
     if (body.password) {
+      if (body.password.length < 6) {
+        return NextResponse.json({ error: 'Password must be at least 6 characters.' }, { status: 400 })
+      }
       values.push(hashPassword(body.password))
       sets.push(`password_hash = $${values.length}`)
     }
@@ -52,6 +71,10 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
     }
     return NextResponse.json({ doc: res.rows[0], message: 'User updated' })
   } catch (err) {
+    const pgCode = (err as { code?: string })?.code
+    if (pgCode === '23505') {
+      return NextResponse.json({ error: 'An account with that email already exists.' }, { status: 409 })
+    }
     console.error('PATCH /api/users/[id] failed:', err)
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Failed to update user' },

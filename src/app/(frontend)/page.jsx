@@ -87,7 +87,7 @@ const Dashboard = () => {
             <Link
               key={item.path + item.title}
               href={item.path}
-              prefetch={false}
+             
               className="ui-dashboard-card group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 no-underline shadow-sm"
             >
               <div>

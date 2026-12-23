@@ -27,7 +27,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     <html lang="en" className={inter.variable}>
-      <body className={`${inter.className} app-body antialiased`}>
+      <body className={`${inter.className} app-body antialiased`} suppressHydrationWarning>
         {user ? (
           <AuthProvider>
             <Navbar />

@@ -421,7 +421,7 @@ export function parseQueryParams(searchParams: URLSearchParams): FindParams {
   const depthRaw = searchParams.get('depth')
   const sort = searchParams.get('sort') || undefined
 
-  const limit = limitRaw ? Math.max(1, Math.min(100000, parseInt(limitRaw, 10) || 10)) : 10
+  const limit = limitRaw ? Math.max(1, Math.min(1000, parseInt(limitRaw, 10) || 100)) : 100
   const page = pageRaw ? Math.max(1, parseInt(pageRaw, 10) || 1) : 1
   const depth = depthRaw !== null ? Math.max(0, parseInt(depthRaw, 10) || 0) : 1
 

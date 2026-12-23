@@ -41,6 +41,12 @@ html {
   padding-bottom: 2.5rem;
 }
 
+@media (min-width: 1024px) {
+  .app-main {
+    padding-left: 16rem; /* 256px left sidebar */
+  }
+}
+
 @keyframes pageFadeIn {
   from {
     opacity: 0;
@@ -54,6 +60,19 @@ html {
 
 .page-enter {
   animation: pageFadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes loaderSlide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
+}
+
+.ui-loader-bar {
+  animation: loaderSlide 1.05s ease-in-out infinite;
 }
 
 /* Smooth modern scrollbars */

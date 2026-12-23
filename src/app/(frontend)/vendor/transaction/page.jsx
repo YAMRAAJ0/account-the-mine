@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { FaEye, FaSearch, FaRupeeSign, FaClipboard, FaWrench, FaFilePdf, FaUser, FaTrash, FaMapMarkerAlt, FaCalendarAlt, FaAngleLeft, FaAngleRight, FaCheckCircle, FaTimesCircle, FaPhone } from "react-icons/fa";
 import axios from "axios"; 
 import { DeleteComponent, EditComponent, AddComponent } from "../../components/button";
+import AppLoader from "../../components/AppLoader";
 import {formatDate, formatTime} from "../../components/dateformate";
 
 const ViewVendorTransaction = () => {
@@ -24,7 +25,10 @@ const ViewVendorTransaction = () => {
   const [error, setError] = useState(""); 
 
   const itemsPerPage = 10; 
-  const [currentPage, setCurrentPage] = useState(1); 
+  const [currentPage, setCurrentPage] = useState(1);
+  const [serverPage, setServerPage] = useState(1);
+  const [totalDocs, setTotalDocs] = useState(0);
+  const [hasNextServerPage, setHasNextServerPage] = useState(false);
 
   useEffect(() => {
     const userData = localStorage.getItem("user");
@@ -50,27 +54,31 @@ const ViewVendorTransaction = () => {
     setIsLoading(false);
   }, []);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      if (userRole === "admin" || userRole === "manager" || userRole === "staff") {
-        setIsLoading(true);
-        try {
-          // CORRECTED: Added &depth=1 to populate the vendor relationship
-          const res = await axios.get("/api/vendor-transaction?limit=100000&depth=1");
-          setAllVendorTransactions(res.data.docs || []);
-          setFilteredVendorTransactions(res.data.docs || []);
-        } catch (err) {
-          console.error("API Error:", err);
-          setError("Error fetching vendor transactions. Please try again.");
-        } finally {
-          setIsLoading(false);
-        }
+  const fetchData = async (pageToLoad = 1) => {
+    if (userRole === "admin" || userRole === "manager" || userRole === "staff") {
+      setIsLoading(true);
+      try {
+        const res = await axios.get(`/api/vendor-transaction?limit=100&page=${pageToLoad}&depth=1`);
+        setAllVendorTransactions(res.data.docs || []);
+        setFilteredVendorTransactions(res.data.docs || []);
+        setTotalDocs(res.data.totalDocs ?? (res.data.docs?.length || 0));
+        setHasNextServerPage(Boolean(res.data.hasNextPage));
+        setServerPage(pageToLoad);
+        setCurrentPage(1);
+      } catch (err) {
+        console.error("API Error:", err);
+        setError("Error fetching vendor transactions. Please try again.");
+      } finally {
+        setIsLoading(false);
       }
-    };
-
-    if(userRole) {
-        fetchData();
     }
+  };
+
+  useEffect(() => {
+    if (userRole) {
+      fetchData(1);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userRole]);
 
   const applyFilters = (name, start, end) => {
@@ -396,6 +404,14 @@ const ViewVendorTransaction = () => {
   const renderPagination = () => {
     const pages = [];
 
+    if (serverPage > 1) {
+      pages.push(
+        <Button key="srv-prev" variant="outline-dark" size="sm" onClick={() => fetchData(serverPage - 1)}>
+          Prev 100
+        </Button>
+      );
+    }
+
     if (currentPage > 1) {
       pages.push(
         <Button key="prev" onClick={() => setCurrentPage(currentPage - 1)}>
@@ -431,21 +447,34 @@ const ViewVendorTransaction = () => {
       );
     }
 
-    return <div className="d-flex flex-wrap gap-2 justify-content-center my-3">{pages}</div>;
+    if (hasNextServerPage) {
+      pages.push(
+        <Button key="srv-next" variant="dark" size="sm" onClick={() => fetchData(serverPage + 1)}>
+          Next 100
+        </Button>
+      );
+    }
+
+    return <div className="d-flex flex-wrap gap-2 justify-content-center align-items-center my-3">{pages}</div>;
   };
+
+  if (isLoading || userRole === null) {
+    return <AppLoader label="Loading vendor transactions..." />;
+  }
 
   // ... (rest of component) ...
 
   return (
-    <div className="pt-16">
-      <Container className="mt-4 mb-5">
+    <div className="ui-page page-enter">
+      <Container fluid className="mb-5">
       <Row className="align-items-center mb-4 text-center text-md-start">
   {/* Title */}
   <Col xs={12} md={4} className="mb-3 mb-md-0">
-    <h4 className="fw-bold d-flex justify-content-center justify-content-md-start align-items-center">
+    <h4 className="fw-bold d-flex justify-content-center justify-content-md-start align-items-center mb-0">
       <FaClipboard className="me-2" />
-      View All Vendor Transactions
+      Vendor Transactions
     </h4>
+    <small className="text-muted">{totalDocs} total (batch {serverPage}, 100/request)</small>
   </Col>
 
 
@@ -564,7 +593,7 @@ const ViewVendorTransaction = () => {
   </Button>
   
 
-    <EditComponent router={router} route="transaction/edit" id={txn.id} />
+    <EditComponent router={router} route="/vendor/transaction/edit" id={txn.id} />
     <DeleteComponent confirmDelete={confirmDelete} transaction={txn} />
 
 </div>

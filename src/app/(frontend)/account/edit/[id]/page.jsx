@@ -4,6 +4,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { Container, Form, Row, Col, InputGroup, Button, Spinner, Alert } from 'react-bootstrap';
 import { FaRupeeSign } from 'react-icons/fa';
 import UseAmount from '../../components/EdituseAmount';
+import AppLoader from '../../../components/AppLoader';
 import './style.css';
 
 const makeId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -296,12 +297,7 @@ const EditExpense = () => {
   }, [router]);
 
   if (loading && (userRole === 'admin' || userRole === 'manager')) {
-    return (
-      <div className="text-center mt-5">
-        <Spinner animation="border" variant="primary" />
-        <p>Loading Cash Management data...</p>
-      </div>
-    );
+    return <AppLoader label="Loading cash management data..." />;
   }
 
   if (error && !expense) {

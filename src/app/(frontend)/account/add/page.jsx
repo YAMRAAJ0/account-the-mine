@@ -6,6 +6,7 @@ import { FaPlus, FaExclamationTriangle, FaTrash, FaRupeeSign, FaAlignJustify, Fa
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faSave as faSaveIcon } from '@fortawesome/free-solid-svg-icons';
 import UseAmount from '../components/useAmount';
+import AppLoader from '../../components/AppLoader';
 import './style.css';
 
 const createEmptyItem = () => ({
@@ -307,12 +308,7 @@ const AddExpense = () => {
   );
 
   if (loading || userRole === null) {
-    return (
-      <Container className="text-center py-5">
-        <Spinner animation="border" variant="primary" />
-        <p className="mt-2 fw-semibold">Verifying access...</p>
-      </Container>
-    );
+    return <AppLoader label="Verifying access..." />;
   }
 
   if (userRole !== 'admin' && userRole !== 'manager') {

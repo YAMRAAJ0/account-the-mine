@@ -1,7 +1,8 @@
 'use client';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Modal, Button, Spinner, Alert } from 'react-bootstrap';
+import { Modal, Button, Alert } from 'react-bootstrap';
+import AppLoader from '../components/AppLoader';
 import { FaEye, FaSearch, FaAngleLeft, FaAngleRight, FaWallet, FaArrowDown, FaArrowUp, FaCheckCircle } from 'react-icons/fa';
 import { DeleteComponent, EditComponent, AddComponent } from '../components/button';
 import ViewDetail from './components/view';
@@ -29,6 +30,9 @@ const ViewExpense = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const [serverPage, setServerPage] = useState(1);
+  const [totalDocs, setTotalDocs] = useState(0);
+  const [hasNextServerPage, setHasNextServerPage] = useState(false);
   const [transactionToDelete, setTransactionToDelete] = useState(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -64,12 +68,16 @@ const ViewExpense = () => {
     }
   }, []);
 
-  const fetchExpenses = useCallback(async () => {
+  const fetchExpenses = useCallback(async (pageToLoad = 1) => {
     setLoading(true);
     setError(null);
     try {
-      const response = await axios.get('/api/account?limit=10000');
+      const response = await axios.get(`/api/account?limit=100&page=${pageToLoad}`);
       setAllExpenses(response.data.docs || []);
+      setTotalDocs(response.data.totalDocs ?? (response.data.docs?.length || 0));
+      setHasNextServerPage(Boolean(response.data.hasNextPage));
+      setServerPage(pageToLoad);
+      setCurrentPage(1);
     } catch (err) {
       console.error('Failed to fetch expenses:', err);
       setError(`Error fetching accounts: ${err.message || 'Please try again.'}`);
@@ -225,12 +233,7 @@ const ViewExpense = () => {
   }, [currentPage, totalPages, handlePageChange]);
 
   if (loading || userRole === null) {
-    return (
-      <div className="flex flex-col items-center justify-center py-24 text-slate-500">
-        <Spinner animation="border" role="status" className="mb-3 text-slate-700" />
-        <p className="text-sm font-medium m-0">Loading cash management accounts...</p>
-      </div>
-    );
+    return <AppLoader label="Loading cash management accounts..." />;
   }
 
   if (userRole !== 'admin' && userRole !== 'manager') {
@@ -251,7 +254,7 @@ const ViewExpense = () => {
           </div>
           <div>
             <h1 className="text-xl font-extrabold tracking-tight text-slate-900 m-0">Cash Management</h1>
-            <p className="text-xs text-slate-500 m-0">{filteredExpenses.length} total accounts</p>
+            <p className="text-xs text-slate-500 m-0">{totalDocs} total accounts (batch {serverPage}, 100/request)</p>
           </div>
         </div>
 
@@ -373,8 +376,28 @@ const ViewExpense = () => {
         </div>
       </div>
 
-      {paginationButtons.length > 0 && (
-        <div className="flex flex-wrap items-center justify-center gap-2 mt-6">{paginationButtons}</div>
+      {(paginationButtons.length > 0 || serverPage > 1 || hasNextServerPage) && (
+        <div className="flex flex-wrap items-center justify-center gap-2 mt-6">
+          {serverPage > 1 && (
+            <button
+              type="button"
+              onClick={() => fetchExpenses(serverPage - 1)}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+            >
+              Prev 100
+            </button>
+          )}
+          {paginationButtons}
+          {hasNextServerPage && (
+            <button
+              type="button"
+              onClick={() => fetchExpenses(serverPage + 1)}
+              className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 transition"
+            >
+              Next 100
+            </button>
+          )}
+        </div>
       )}
 
       <Modal show={showDeleteModal} onHide={handleCancelDelete} centered>

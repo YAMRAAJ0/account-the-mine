@@ -76,7 +76,7 @@ export const AddComponent = memo(function AddComponent({ route, title }) {
   return (
     <Link
       href={route}
-      prefetch={false}
+     
       className="inline-flex w-full md:w-auto items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white no-underline shadow-sm hover:bg-slate-800 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 whitespace-nowrap"
     >
       <FaPlus className="w-3 h-3 text-amber-400" />

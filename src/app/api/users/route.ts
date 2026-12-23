@@ -4,6 +4,9 @@ import { query } from '@/lib/db'
 import { hashPassword, type UserRole } from '@/lib/auth'
 import { requireAuth } from '@/lib/collections'
 
+const VALID_ROLES = new Set<UserRole>(['admin', 'manager', 'staff', 'guest'])
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 export async function GET(req: NextRequest) {
   const auth = requireAuth(req, ['admin'])
   if ('response' in auth) return auth.response
@@ -39,8 +42,14 @@ export async function POST(req: NextRequest) {
     const password = body.password || ''
     const role: UserRole = body.role || 'staff'
 
-    if (!email || !password) {
-      return NextResponse.json({ error: 'Email and password are required' }, { status: 400 })
+    if (!EMAIL_RE.test(email)) {
+      return NextResponse.json({ error: 'Please provide a valid email address.' }, { status: 400 })
+    }
+    if (password.length < 6) {
+      return NextResponse.json({ error: 'Password must be at least 6 characters.' }, { status: 400 })
+    }
+    if (!VALID_ROLES.has(role)) {
+      return NextResponse.json({ error: 'Invalid role specified.' }, { status: 400 })
     }
 
     const id = crypto.randomUUID()
@@ -56,6 +65,10 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ doc: res.rows[0], message: 'User created' }, { status: 201 })
   } catch (err) {
+    const pgCode = (err as { code?: string })?.code
+    if (pgCode === '23505') {
+      return NextResponse.json({ error: 'An account with that email already exists.' }, { status: 409 })
+    }
     console.error('POST /api/users failed:', err)
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Failed to create user' },

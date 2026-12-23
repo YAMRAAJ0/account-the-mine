@@ -15,6 +15,7 @@ import {
   FaLock,
 } from 'react-icons/fa';
 import { formatDate, formatTime } from '../components/dateformate';
+import AppLoader from '../components/AppLoader';
 
 const ROLE_OPTIONS = ['admin', 'manager', 'staff', 'guest'];
 const EDITABLE_ROLES = ['manager', 'staff', 'guest'];
@@ -240,12 +241,7 @@ const AccessControlPage = () => {
   }, [selectedRole, permissions, showToast]);
 
   if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center py-24 text-slate-500">
-        <div className="h-7 w-7 animate-spin rounded-full border-2 border-slate-300 border-t-slate-900 mb-3" />
-        <p className="text-sm font-medium m-0">Loading access control...</p>
-      </div>
-    );
+    return <AppLoader label="Loading access control..." />;
   }
 
   if (currentUser?.role !== 'admin') {

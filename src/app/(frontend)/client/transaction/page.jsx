@@ -6,6 +6,7 @@ import axios from "axios";
 import { FaEye, FaSearch, FaRupeeSign, FaClipboard, FaWrench, FaFilePdf, FaUser, FaMapMarkerAlt, FaCalendarAlt, FaAngleLeft, FaAngleRight, FaCheckCircle, FaTimesCircle, FaTrash } from "react-icons/fa";
 import { useRouter } from "next/navigation";
 import { DeleteComponent, EditComponent ,AddComponent} from "../../components/button";
+import AppLoader from "../../components/AppLoader";
 import {formatDate, formatTime} from "../../components/dateformate";
 
 const ViewClientTransaction = () => {
@@ -29,7 +30,10 @@ const ViewClientTransaction = () => {
   const [workStatusLoadingId, setWorkStatusLoadingId] = useState(null); 
 
   const itemsPerPage = 10;
-  const [currentPage, setCurrentPage] = useState(1); 
+  const [currentPage, setCurrentPage] = useState(1);
+  const [serverPage, setServerPage] = useState(1);
+  const [totalDocs, setTotalDocs] = useState(0);
+  const [hasNextServerPage, setHasNextServerPage] = useState(false);
 
   // Function to load jsPDF dynamically
   const loadJsPDF = async () => {
@@ -85,29 +89,33 @@ const ViewClientTransaction = () => {
     setIsLoading(false);
   }, []);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      if (userRole === "admin" || userRole === "manager" || userRole === "staff") {
-        setIsLoading(true);
-        setError("");
-        try {
-          const res = await axios.get("/api/client-transaction?limit=100000");
-          if (!res.data || !Array.isArray(res.data.docs)) {
-            throw new Error("Invalid response format from server");
-          }
-          const managerTransactions = res.data.docs.filter(tx => tx.source === 'manager');
-          setAllTransactions(managerTransactions);
-          setFilteredTransactions(managerTransactions);
-        } catch (err) {
-          console.error("API Error:", err);
-          setError(`Failed to load transactions: ${err.message}.`);
-        } finally {
-          setIsLoading(false);
+  const fetchData = async (pageToLoad = 1) => {
+    if (userRole === "admin" || userRole === "manager" || userRole === "staff") {
+      setIsLoading(true);
+      setError("");
+      try {
+        const res = await axios.get(`/api/client-transaction?limit=100&page=${pageToLoad}&where[source][equals]=manager`);
+        if (!res.data || !Array.isArray(res.data.docs)) {
+          throw new Error("Invalid response format from server");
         }
+        setAllTransactions(res.data.docs);
+        setFilteredTransactions(res.data.docs);
+        setTotalDocs(res.data.totalDocs ?? res.data.docs.length);
+        setHasNextServerPage(Boolean(res.data.hasNextPage));
+        setServerPage(pageToLoad);
+        setCurrentPage(1);
+      } catch (err) {
+        console.error("API Error:", err);
+        setError(`Failed to load transactions: ${err.message}.`);
+      } finally {
+        setIsLoading(false);
       }
-    };
+    }
+  };
 
-    fetchData();
+  useEffect(() => {
+    if (userRole) fetchData(1);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userRole]);
 
   const applyFilters = (name, start, end) => {
@@ -355,6 +363,9 @@ const ViewClientTransaction = () => {
 
   const renderPagination = () => {
     const pages = [];
+    if (serverPage > 1) {
+      pages.push(<Button key="srv-prev" variant="outline-dark" size="sm" onClick={() => fetchData(serverPage - 1)}>Prev 100</Button>);
+    }
     if (currentPage > 1) {
       pages.push(<Button key="prev" onClick={() => setCurrentPage(currentPage - 1)}><FaAngleLeft /> Prev</Button>);
     }
@@ -368,15 +379,14 @@ const ViewClientTransaction = () => {
     if (currentPage < totalPages) {
       pages.push(<Button key="next" onClick={() => setCurrentPage(currentPage + 1)}>Next <FaAngleRight /></Button>);
     }
-    return <div className="d-flex flex-wrap gap-2 justify-content-center my-3">{pages}</div>;
+    if (hasNextServerPage) {
+      pages.push(<Button key="srv-next" variant="dark" size="sm" onClick={() => fetchData(serverPage + 1)}>Next 100</Button>);
+    }
+    return <div className="d-flex flex-wrap gap-2 justify-content-center align-items-center my-3">{pages}</div>;
   };
 
   if (isLoading || userRole === null) {
-    return (
-      <div className="d-flex justify-content-center align-items-center vh-100">
-        <Spinner animation="border" /><span className="ms-2">Loading Please Wait...</span>
-      </div>
-    );
+    return <AppLoader label="Loading client transactions..." />;
   }
 
   if (userRole !== "admin" && userRole !== "manager" && userRole !== "staff") {
@@ -422,15 +432,16 @@ const ViewClientTransaction = () => {
 
 
   return (
-    <div className="pt-16">
-      <Container className="mt-4 mb-5">
+    <div className="ui-page page-enter">
+      <Container fluid className="mb-5">
       <Row className="align-items-center mb-4 text-center text-md-start">
   {/* Title */}
   <Col xs={12} md={4} className="mb-3 mb-md-0">
-    <h4 className="fw-bold d-flex justify-content-center justify-content-md-start align-items-center">
+    <h4 className="fw-bold d-flex justify-content-center justify-content-md-start align-items-center mb-0">
       <FaClipboard className="me-2" />
-      View All Client's Transactions
+      Client Transactions
     </h4>
+    <small className="text-muted">{totalDocs} total (batch {serverPage}, 100/request)</small>
   </Col>
 
 

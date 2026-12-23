@@ -152,7 +152,7 @@ const AddVendorTransaction = () => {
       if (userRole === 'admin' || userRole === 'manager' || userRole === 'staff') {
         setLoadingVendors(true);
         try {
-          const res = await fetch('/api/vendor?limit=100000');
+          const res = await fetch('/api/vendor?limit=100');
           if (res.ok) {
             const data = await res.json();
             setVendors(data?.docs || []);

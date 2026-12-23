@@ -5,6 +5,7 @@ import axios from 'axios';
 import { FaEye, FaSearch, FaUsers, FaAngleLeft, FaAngleRight, FaTimes } from 'react-icons/fa';
 import { DeleteComponent, EditComponent, AddComponent } from '../../components/button';
 import { formatDate, formatTime } from '../../components/dateformate';
+import AppLoader from '../../components/AppLoader';
 
 const ITEMS_PER_PAGE = 10;
 
@@ -16,6 +17,9 @@ const ViewClientAccount = () => {
   const [showModal, setShowModal] = useState(false);
   const [selectedAccount, setSelectedAccount] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const [serverPage, setServerPage] = useState(1);
+  const [totalDocs, setTotalDocs] = useState(0);
+  const [hasNextServerPage, setHasNextServerPage] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [accountToConfirmDelete, setAccountToConfirmDelete] = useState(null);
@@ -43,11 +47,15 @@ const ViewClientAccount = () => {
     }
   }, [router]);
 
-  const fetchAccounts = useCallback(async () => {
+  const fetchAccounts = useCallback(async (pageToLoad = 1) => {
     setLoading(true);
     try {
-      const res = await axios.get('/api/client-accounts?limit=10000');
+      const res = await axios.get(`/api/client-accounts?limit=100&page=${pageToLoad}`);
       setAllAccounts(res.data.docs || []);
+      setTotalDocs(res.data.totalDocs ?? (res.data.docs?.length || 0));
+      setHasNextServerPage(Boolean(res.data.hasNextPage));
+      setServerPage(pageToLoad);
+      setCurrentPage(1);
     } catch {
       setError('Failed to fetch client accounts.');
     } finally {
@@ -163,12 +171,7 @@ const ViewClientAccount = () => {
   }, [currentPage, totalPages]);
 
   if (loading || userRole === null) {
-    return (
-      <div className="flex flex-col items-center justify-center py-24 text-slate-500">
-        <div className="h-7 w-7 animate-spin rounded-full border-2 border-slate-300 border-t-slate-900 mb-3" />
-        <p className="text-sm font-medium m-0">Loading client accounts...</p>
-      </div>
-    );
+    return <AppLoader label="Loading client accounts..." />;
   }
 
   if (!['admin', 'manager', 'staff'].includes(userRole)) {
@@ -191,7 +194,7 @@ const ViewClientAccount = () => {
           </div>
           <div>
             <h1 className="text-xl font-extrabold tracking-tight text-slate-900 m-0">Client Accounts</h1>
-            <p className="text-xs text-slate-500 m-0">{filteredAccounts.length} registered clients</p>
+            <p className="text-xs text-slate-500 m-0">{totalDocs} registered clients (batch {serverPage}, 100/request)</p>
           </div>
         </div>
 
@@ -304,8 +307,28 @@ const ViewClientAccount = () => {
         </div>
       </div>
 
-      {paginationButtons.length > 0 && (
-        <div className="flex flex-wrap items-center justify-center gap-2 mt-6">{paginationButtons}</div>
+      {(paginationButtons.length > 0 || serverPage > 1 || hasNextServerPage) && (
+        <div className="flex flex-wrap items-center justify-center gap-2 mt-6">
+          {serverPage > 1 && (
+            <button
+              type="button"
+              onClick={() => fetchAccounts(serverPage - 1)}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+            >
+              Prev 100
+            </button>
+          )}
+          {paginationButtons}
+          {hasNextServerPage && (
+            <button
+              type="button"
+              onClick={() => fetchAccounts(serverPage + 1)}
+              className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 transition"
+            >
+              Next 100
+            </button>
+          )}
+        </div>
       )}
 
       {/* Details Modal */}
