@@ -1,14 +1,9 @@
 import React, { memo, useCallback } from 'react';
-import {
-  FaRupeeSign,
-  FaCalendarAlt,
-  FaAlignJustify,
-  FaTrash,
-  FaPlus,
-} from 'react-icons/fa';
-import { Form, InputGroup, Button, Spinner, Card } from 'react-bootstrap';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faSave as faSaveIcon } from '@fortawesome/free-solid-svg-icons';
+import { FaTrash, FaPlus } from 'react-icons/fa';
+
+const inputCls =
+  'w-full border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500';
+const subLabelCls = 'block text-[11px] font-semibold text-slate-500 mb-1';
 
 function UseAmount({
   expenseItems,
@@ -16,7 +11,6 @@ function UseAmount({
   removeSubExpense,
   removeAddExpense,
   addExpense,
-  isSubmitting,
 }) {
   const removeExpenseItem = useCallback(
     (index) => {
@@ -28,197 +22,180 @@ function UseAmount({
   );
 
   return (
-    <>
-      <h3 className="mb-3">💰 Use Amount</h3>
-      <div className="p-3 bg-light rounded shadow-sm">
+    <div className="ui-card overflow-hidden">
+      <div className="flex items-center justify-between gap-2 bg-slate-900 px-3 py-2.5 text-white">
+        <span className="text-sm font-bold truncate">Use Amount</span>
+        <button
+          type="button"
+          onClick={() => addExpense('main', '', '')}
+          className="inline-flex items-center gap-1 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-900 px-2.5 py-1 text-[11px] font-bold whitespace-nowrap shrink-0 transition"
+        >
+          <FaPlus className="w-2.5 h-2.5" /> Add Main
+        </button>
+      </div>
+
+      <div className="p-2.5 sm:p-3 space-y-2.5">
         {expenseItems.map((item, index) => (
-          <Card className="mb-4 shadow-sm" key={item.id}>
-            <Card.Body>
-              <h5 className="mb-3 text-dark">Main Account #{index + 1}</h5>
-              <div className="row g-3 align-items-center">
-                <div className="col-md-4">
-                  <InputGroup>
-                    <InputGroup.Text><FaRupeeSign /></InputGroup.Text>
-                    <Form.Control
-                      type="number"
-                      placeholder="Amount"
-                      value={item.amount}
-                      onChange={(e) => updateExpense('main', item.id, '', '', 'amount', e.target.value)}
-                      required
-                    />
-                  </InputGroup>
-                </div>
-                <div className="col-md-4">
-                  <InputGroup>
-                    <InputGroup.Text><FaCalendarAlt /></InputGroup.Text>
-                    <Form.Control
-                      type="date"
-                      value={item.date}
-                      onChange={(e) => updateExpense('main', item.id, '', '', 'date', e.target.value)}
-                      required
-                    />
-                  </InputGroup>
-                </div>
-                <div className="col-md-4 d-flex align-items-center">
-                  <InputGroup>
-                    <InputGroup.Text><FaAlignJustify /></InputGroup.Text>
-                    <Form.Control
-                      type="text"
-                      placeholder="Description"
-                      value={item.description}
-                      onChange={(e) => updateExpense('main', item.id, '', '', 'description', e.target.value)}
-                      required
-                    />
-                  </InputGroup>
-                  <Button
-                    variant="outline-danger"
-                    onClick={() => removeExpenseItem(index)}
-                    className="ms-2"
-                  >
-                    <FaTrash />
-                  </Button>
-                </div>
+          <div
+            key={item.id}
+            className="rounded-xl border border-slate-200 border-l-4 border-l-amber-500 bg-slate-50 p-2.5 space-y-2"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold text-slate-500">Main #{index + 1}</span>
+              <button
+                type="button"
+                onClick={() => removeExpenseItem(index)}
+                disabled={expenseItems.length === 1}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-600 disabled:opacity-40"
+                title="Remove main"
+              >
+                <FaTrash className="w-3 h-3" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className={subLabelCls}>Amount (₹)</label>
+                <input
+                  type="number"
+                  placeholder="0"
+                  value={item.amount}
+                  onChange={(e) => updateExpense('main', item.id, '', '', 'amount', e.target.value)}
+                  className={inputCls}
+                  required
+                />
               </div>
+              <div>
+                <label className={subLabelCls}>Date</label>
+                <input
+                  type="date"
+                  value={item.date}
+                  onChange={(e) => updateExpense('main', item.id, '', '', 'date', e.target.value)}
+                  className={inputCls}
+                  required
+                />
+              </div>
+            </div>
 
-              {(item.subexpense || []).map((sub, subIndex) => (
-                <Card className="mt-4 ms-3 border-start border-3 border-primary ps-3" key={sub.id}>
-                  <Card.Body>
-                    <h6 className="text-secondary mb-3">Sub Expense #{subIndex + 1}</h6>
-                    <div className="row g-3 align-items-center">
-                      <div className="col-md-4">
-                        <InputGroup>
-                          <InputGroup.Text><FaRupeeSign /></InputGroup.Text>
-                          <Form.Control
-                            type="number"
-                            placeholder="Sub Amount"
-                            value={sub.amount}
-                            onChange={(e) => updateExpense('sub', item.id, sub.id, '', 'amount', e.target.value)}
-                            required
-                          />
-                        </InputGroup>
-                      </div>
-                      <div className="col-md-4">
-                        <InputGroup>
-                          <InputGroup.Text><FaCalendarAlt /></InputGroup.Text>
-                          <Form.Control
-                            type="date"
-                            value={sub.date}
-                            onChange={(e) => updateExpense('sub', item.id, sub.id, '', 'date', e.target.value)}
-                            required
-                          />
-                        </InputGroup>
-                      </div>
-                      <div className="col-md-4 d-flex align-items-center">
-                        <InputGroup>
-                          <InputGroup.Text><FaAlignJustify /></InputGroup.Text>
-                          <Form.Control
-                            type="text"
-                            placeholder="Sub Description"
-                            value={sub.description}
-                            onChange={(e) => updateExpense('sub', item.id, sub.id, '', 'description', e.target.value)}
-                            required
-                          />
-                        </InputGroup>
-                        <Button
-                          variant="outline-danger"
-                          onClick={() => removeSubExpense(item.id, subIndex)}
-                          className="ms-2"
-                        >
-                          <FaTrash />
-                        </Button>
-                      </div>
+            <div>
+              <label className={subLabelCls}>Description</label>
+              <input
+                type="text"
+                placeholder="Description"
+                value={item.description}
+                onChange={(e) => updateExpense('main', item.id, '', '', 'description', e.target.value)}
+                className={inputCls}
+                required
+              />
+            </div>
+
+            {(item.subexpense || []).length > 0 && (
+              <div className="pl-2.5 border-l-2 border-indigo-200 space-y-2 pt-1">
+                {item.subexpense.map((sub, subIndex) => (
+                  <div key={sub.id} className="rounded-lg bg-white border border-slate-200 p-2 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-bold uppercase text-indigo-600">Sub #{subIndex + 1}</span>
+                      <button
+                        type="button"
+                        onClick={() => removeSubExpense(item.id, subIndex)}
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-rose-50 text-rose-600"
+                        title="Remove sub"
+                      >
+                        <FaTrash className="w-2.5 h-2.5" />
+                      </button>
                     </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <input
+                        type="number"
+                        placeholder="Sub ₹"
+                        value={sub.amount}
+                        onChange={(e) => updateExpense('sub', item.id, sub.id, '', 'amount', e.target.value)}
+                        className={inputCls}
+                        required
+                      />
+                      <input
+                        type="date"
+                        value={sub.date}
+                        onChange={(e) => updateExpense('sub', item.id, sub.id, '', 'date', e.target.value)}
+                        className={inputCls}
+                        required
+                      />
+                    </div>
+                    <input
+                      type="text"
+                      placeholder="Sub description"
+                      value={sub.description}
+                      onChange={(e) => updateExpense('sub', item.id, sub.id, '', 'description', e.target.value)}
+                      className={inputCls}
+                      required
+                    />
 
-                    {(sub.addExpense || []).map((add, addIndex) => (
-                      <Card className="mt-3 ms-3 border-start border-2 border-info ps-3" key={add.id}>
-                        <Card.Body>
-                          <small className="text-info">Additional #{addIndex + 1}</small>
-                          <div className="row g-3 align-items-center mt-2">
-                            <div className="col-md-4">
-                              <InputGroup>
-                                <InputGroup.Text><FaRupeeSign /></InputGroup.Text>
-                                <Form.Control
-                                  type="number"
-                                  placeholder="Additional Amount"
-                                  value={add.amount}
-                                  onChange={(e) => updateExpense('add', item.id, sub.id, add.id, 'amount', e.target.value)}
-                                  required
-                                />
-                              </InputGroup>
+                    {(sub.addExpense || []).length > 0 && (
+                      <div className="pl-2 border-l-2 border-slate-200 space-y-1.5">
+                        {sub.addExpense.map((add, addIndex) => (
+                          <div key={add.id} className="rounded-md bg-slate-50 border border-slate-200/80 p-1.5 space-y-1.5">
+                            <div className="grid grid-cols-2 gap-1.5">
+                              <input
+                                type="number"
+                                placeholder="Add ₹"
+                                value={add.amount}
+                                onChange={(e) => updateExpense('add', item.id, sub.id, add.id, 'amount', e.target.value)}
+                                className={inputCls}
+                                required
+                              />
+                              <input
+                                type="date"
+                                value={add.date}
+                                onChange={(e) => updateExpense('add', item.id, sub.id, add.id, 'date', e.target.value)}
+                                className={inputCls}
+                                required
+                              />
                             </div>
-                            <div className="col-md-4">
-                              <InputGroup>
-                                <InputGroup.Text><FaCalendarAlt /></InputGroup.Text>
-                                <Form.Control
-                                  type="date"
-                                  value={add.date}
-                                  onChange={(e) => updateExpense('add', item.id, sub.id, add.id, 'date', e.target.value)}
-                                  required
-                                />
-                              </InputGroup>
-                            </div>
-                            <div className="col-md-4 d-flex align-items-center">
-                              <InputGroup>
-                                <InputGroup.Text><FaAlignJustify /></InputGroup.Text>
-                                <Form.Control
-                                  type="text"
-                                  placeholder="Additional Description"
-                                  value={add.description}
-                                  onChange={(e) => updateExpense('add', item.id, sub.id, add.id, 'description', e.target.value)}
-                                  required
-                                />
-                              </InputGroup>
-                              <Button
-                                variant="outline-danger"
+                            <div className="flex items-center gap-1.5">
+                              <input
+                                type="text"
+                                placeholder="Additional description"
+                                value={add.description}
+                                onChange={(e) => updateExpense('add', item.id, sub.id, add.id, 'description', e.target.value)}
+                                className={inputCls}
+                                required
+                              />
+                              <button
+                                type="button"
                                 onClick={() => removeAddExpense(item.id, sub.id, addIndex)}
-                                className="ms-2"
+                                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-600"
                               >
-                                <FaTrash />
-                              </Button>
+                                <FaTrash className="w-2.5 h-2.5" />
+                              </button>
                             </div>
                           </div>
-                        </Card.Body>
-                      </Card>
-                    ))}
+                        ))}
+                      </div>
+                    )}
 
-                    <Button
-                      variant="outline-info"
+                    <button
+                      type="button"
                       onClick={() => addExpense('add', item.id, sub.id)}
-                      className="mt-3"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 whitespace-nowrap"
                     >
-                      <FaPlus /> Add Additional
-                    </Button>
-                  </Card.Body>
-                </Card>
-              ))}
-
-              <div className="mt-3">
-                <Button
-                  variant="outline-secondary"
-                  onClick={() => addExpense('sub', item.id, '')}
-                >
-                  <FaPlus /> Add Sub Amount
-                </Button>
+                      <FaPlus className="w-2.5 h-2.5" /> Add Additional
+                    </button>
+                  </div>
+                ))}
               </div>
-            </Card.Body>
-          </Card>
-        ))}
-
-        <div className="mt-4 d-flex gap-3 flex-wrap">
-          <Button variant="success" onClick={() => addExpense('main', '', '')}>
-            <FaPlus /> Add Main Amount
-          </Button>
-          <Button type="submit" variant="primary" disabled={isSubmitting}>
-            {isSubmitting ? (
-              <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" className="me-2" />
-            ) : (
-              <FontAwesomeIcon icon={faSaveIcon} className="me-2" />
             )}
-            Save Cash
-          </Button>
-        </div>
+
+            <button
+              type="button"
+              onClick={() => addExpense('sub', item.id, '')}
+              className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100 whitespace-nowrap transition"
+            >
+              <FaPlus className="w-2.5 h-2.5" /> Add Sub Amount
+            </button>
+          </div>
+        ))}
       </div>
-    </>
+    </div>
   );
 }
 

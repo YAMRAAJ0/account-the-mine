@@ -3,11 +3,12 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import locationData from '../../../India-state-city-subDistrict-village.json';
 import { FaCalendarAlt } from 'react-icons/fa';
-import { Container, Form, Button, Row, Col, Alert, Spinner, Card, Badge } from 'react-bootstrap';
-import { TbTransactionRupee, TbPlus, TbCreditCard, TbTrashFilled } from 'react-icons/tb';
-import { FaSave, FaExclamationTriangle, FaUserTie, FaCoins, FaPencilAlt, FaUndo, FaClock } from 'react-icons/fa';
+import { Container, Form, Button, Row, Col, Alert, Spinner } from 'react-bootstrap';
+import { TbTransactionRupee, TbPlus, TbTrashFilled } from 'react-icons/tb';
+import { FaSave, FaExclamationTriangle, FaUserTie, FaUndo, FaClock, FaTimes } from 'react-icons/fa';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faIndianRupeeSign, faScrewdriverWrench, faMoneyCheckDollar } from '@fortawesome/free-solid-svg-icons';
+import { faScrewdriverWrench, faMoneyCheckDollar } from '@fortawesome/free-solid-svg-icons';
+import AppLoader from '../../../components/AppLoader';
 
 
 const AddVendorTransaction = () => {
@@ -308,7 +309,7 @@ const AddVendorTransaction = () => {
       } else {
         setError("The provided Vendor Name, Query License, and Near Village do not match any known vendor.");
       }
-      setTimeout(() => handleReset(), 3000);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
@@ -368,12 +369,7 @@ const AddVendorTransaction = () => {
   };
 
   if (userRole === null) {
-    return (
-      <div className="text-center mt-5">
-        <Spinner animation="border" variant="primary" />
-        <p className="fw-semibold mt-2">Checking authorization...</p>
-      </div>
-    );
+    return <AppLoader label="Checking authorization..." />;
   }
 
   if (userRole !== 'admin' && userRole !== 'manager' && userRole !== 'staff') {
@@ -388,415 +384,291 @@ const AddVendorTransaction = () => {
   }
 
   return (
-    <div className="pt-16">
-      <Container className="mt-3 px-3 px-sm-4 px-md-5 py-4 bg-light rounded-4 shadow-sm mx-auto" style={{ maxWidth: '900px' }}>
-        <h4 className="text-center mb-4 fs-3 fw-bold text-danger">
-          <TbTransactionRupee className="fs-1 mb-1 me-2" /> Add Vendor Transaction
-        </h4>
-        <hr className="mb-4" />
+    <div className="ui-page page-enter">
+      <div className="mx-auto max-w-3xl">
+        <div className="text-center mb-3.5">
+          <h4 className="text-base sm:text-xl font-extrabold text-slate-900 m-0 inline-flex items-center gap-2">
+            <TbTransactionRupee className="text-amber-500 w-5 h-5" /> Add Vendor Transaction
+          </h4>
+        </div>
 
-        {loadingVendors && (
-          <div className="text-center my-4">
-            <Spinner animation="border" variant="primary" />
-            <div className="fw-semibold mt-2">Loading Vendor List...</div>
-          </div>
-        )}
+        {loadingVendors && <AppLoader label="Loading vendor list..." />}
 
         {!loadingVendors && vendors.length === 0 && (
-          <Alert variant="info" className="text-center fw-semibold">
-            <FaExclamationTriangle className="me-2" />
-            No vendor accounts found. Please add a vendor first to create a transaction.
+          <Alert variant="info" className="text-center text-xs sm:text-sm fw-semibold py-2.5">
+            <FaExclamationTriangle className="me-1" />
+            No vendor accounts found. Please add a vendor first.
             <Button variant="info" className="ms-2 btn-sm" onClick={() => router.push('/vendor/account/add')}>
-              Add Vendor Now
+              Add Vendor
             </Button>
           </Alert>
         )}
 
         {error && (
-          <Alert variant="danger" dismissible onClose={() => setError('')} className="text-center fw-semibold">
-            <FaExclamationTriangle className="me-2" /> {error}
+          <Alert variant="danger" dismissible onClose={() => setError('')} className="text-center text-xs sm:text-sm fw-semibold py-2">
+            <FaExclamationTriangle className="me-1" /> {error}
           </Alert>
         )}
 
         {success && (
-          <Alert variant="success" dismissible onClose={() => setSuccess('')} className="text-center fw-semibold">
+          <Alert variant="success" dismissible onClose={() => setSuccess('')} className="text-center text-xs sm:text-sm fw-semibold py-2">
             {success}
           </Alert>
         )}
 
         {!loadingVendors && vendors.length > 0 && (
-          <Form onSubmit={handleSubmit}>
+          <Form onSubmit={handleSubmit} className="space-y-3.5">
             {/* Vendor Information Section */}
-            <Card className="mb-4 border-0 shadow-sm">
-              <Card.Header className="bg-warning text-dark fw-bold fs-5 d-flex align-items-center">
-                <FaUserTie className="me-2" /> Vendor Details
-              </Card.Header>
-              <Card.Body>
-                <Row>
-                  <Col md={12} className="mb-3">
-                    <Form.Group>
-                      <Form.Label className="fw-bold fs-5">
-                        Vendor Name <span className="text-danger">*</span>
-                      </Form.Label>
-                      <Form.Control
-                        list="vendor-options"
-                        name="vendorName"
-                        value={form.vendorName}
-                        onChange={handleFormChange}
-                        placeholder="Select or type Vendor Name"
-                        required
-                        className="p-2"
-                      />
-                      {form.vendorName.length >= 2 && (
-                        <datalist id="vendor-options">
-                          {getUniqueVendorNames()
-                            .filter(name => name.toLowerCase().includes(form.vendorName.toLowerCase()))
-                            .slice(0, 10)
-                            .map((vendorName, index) => (
-                              <option key={`vendor-${index}`} value={vendorName} />
-                            ))}
-                        </datalist>
-                      )}
-                    </Form.Group>
-                 
-                    {/* <Form.Group>
-                      <Form.Label className="fw-bold fs-5">
-                        <TbCreditCard className="me-1" /> Query License
-                        <span className="text-danger ms-1">*</span>
-                      </Form.Label>
-                      <Form.Control
-                        list="query-license-options"
-                        name="query_license"
-                        value={form.query_license}
-                        onChange={handleFormChange}
-                        placeholder="Select or type Query License"
-                        required
-                        className="p-2"
-                      />
-                      {form.query_license.length >= 2 && (
-                        <datalist id="query-license-options">
-                          {getUniqueQueryLicenses()
-                            .filter(license =>
-                              license.toLowerCase().includes(form.query_license.toLowerCase())
-                            )
-                            .slice(0, 10)
-                            .map((license, index) => (
-                              <option key={`license-${index}`} value={license} />
-                            ))}
-                        </datalist>
-                      )}
-                    </Form.Group> */}
+            <div className="ui-card overflow-hidden">
+              <div className="flex items-center gap-2 bg-amber-400 px-3 py-2.5 text-slate-900 text-sm font-bold">
+                <FaUserTie className="shrink-0" /> Vendor Details
+              </div>
+              <div className="p-3">
+                <Row className="g-2.5">
+                  <Col xs={12}>
+                    <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">
+                      Vendor Name <span className="text-danger">*</span>
+                    </Form.Label>
+                    <Form.Control
+                      list="vendor-options"
+                      name="vendorName"
+                      value={form.vendorName}
+                      onChange={handleFormChange}
+                      placeholder="Select or type vendor name"
+                      required
+                    />
+                    {form.vendorName.length >= 2 && (
+                      <datalist id="vendor-options">
+                        {getUniqueVendorNames()
+                          .filter(name => name.toLowerCase().includes(form.vendorName.toLowerCase()))
+                          .slice(0, 10)
+                          .map((vendorName, index) => (
+                            <option key={`vendor-${index}`} value={vendorName} />
+                          ))}
+                      </datalist>
+                    )}
+                  </Col>
 
-                 
-                             <Row>
-                               <Col md={6}>
-                                 <Form.Group className="mb-3">
-                                   <Form.Label className="fw-bold fs-5">State <span className="text-danger">*</span></Form.Label>
-                                   <Form.Select name="state" value={form.state} onChange={handleChange} required>
-                                     <option value="">-- Select State --</option>
-                                     {states.map(s => <option key={s} value={s}>{s}</option>)}
-                                   </Form.Select>
-                                   <Form.Control.Feedback type="invalid">State is required.</Form.Control.Feedback>
-                                 </Form.Group>
-                               </Col>
-                               <Col md={6}>
-                                 <Form.Group className="mb-3">
-                                   <Form.Label className="fw-bold fs-5">District <span className="text-danger">*</span></Form.Label>
-                                   {isOtherDistrict ? (
-                                     <div className="d-flex align-items-center gap-2">
-                                       <Form.Control type="text" name="district" placeholder="Enter district" pattern="^[a-z ]+$" required value={form.district} onChange={handleChange} />
-                                       <Button variant="outline-danger" onClick={() => { setIsOtherDistrict(false); setForm({ ...form, district: '', tehsil: '', near_village: '' }); }}>
-                                         <FaXmark size={20} className="text-center fw-bold fs-5"/>
-                                       </Button>
-                                     </div>
-                                   ) : (
-                                     <Form.Select name="district" value={form.district} onChange={handleChange} required>
-                                       <option value="">-- Select District --</option>
-                                       {districts.map(d => <option key={d} value={d}>{d}</option>)}
-                                     </Form.Select>
-                                   )}
-                                   <Form.Control.Feedback type="invalid">District is required.</Form.Control.Feedback>
-                                 </Form.Group>
-                               </Col>
-                             </Row>
-                             <Row>
-                               {/* <Col md={6}>
-                                 <Form.Group className="mb-3">
-                                   <Form.Label className="fw-bold fs-5">Tehsil <span className="text-danger">*</span></Form.Label>
-                                   {isOtherDistrict ? (
-                                     <Form.Control type="text" name="tehsil" placeholder="Enter tehsil" pattern="^[a-z ]+$" required value={form.tehsil} onChange={handleChange} />
-                                   ) : (
-                                     <Form.Select name="tehsil" value={form.tehsil} onChange={handleChange} required>
-                                       <option value="">-- Select Tehsil --</option>
-                                       {tehsils.map(t => <option key={t} value={t}>{t}</option>)}
-                                     </Form.Select>
-                                   )}
-                                   <Form.Control.Feedback type="invalid">Tehsil is required.</Form.Control.Feedback>
-                                 </Form.Group>
-                               </Col> */}
-                               {/* <Col md={6}>
-                                 <Form.Group className="mb-3">
-                                   <Form.Label className="fw-bold fs-5">Nearby Village <span className="text-danger">*</span></Form.Label>
-                                   {isOtherDistrict ? (
-                                     <Form.Control type="text" name="near_village" placeholder="Enter village" pattern="^[a-z ]+$" required value={form.near_village} onChange={handleChange} />
-                                   ) : (
-                                     <Form.Select name="near_village" value={form.near_village} onChange={handleChange} required>
-                                       <option value="">-- Select Village --</option>
-                                       {villages.map(v => <option key={v} value={v}>{v}</option>)}
-                                     </Form.Select>
-                                   )}
-                                   <Form.Control.Feedback type="invalid">Nearby Village is required.</Form.Control.Feedback>
-                                 </Form.Group>
-                               </Col> */}
-                               <Col md={6}>
-                               <Form.Group className="mb-3">
-                               <Form.Control type="text" name="near_village" value={form.near_village} onChange={handleChange} placeholder="Other Village" />
-         
-                             </Form.Group>
+                  <Col xs={6}>
+                    <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">
+                      State <span className="text-danger">*</span>
+                    </Form.Label>
+                    <Form.Select name="state" value={form.state} onChange={handleChange} required>
+                      <option value="">-- State --</option>
+                      {states.map(s => <option key={s} value={s}>{s}</option>)}
+                    </Form.Select>
+                  </Col>
 
-                           </Col>
-                             </Row>
-                           </Col>
+                  <Col xs={6}>
+                    <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">
+                      District <span className="text-danger">*</span>
+                    </Form.Label>
+                    {isOtherDistrict ? (
+                      <div className="d-flex align-items-center gap-1.5">
+                        <Form.Control type="text" name="district" placeholder="District" required value={form.district} onChange={handleChange} />
+                        <Button variant="outline-danger" size="sm" onClick={() => { setIsOtherDistrict(false); setForm({ ...form, district: '', tehsil: '', near_village: '' }); }}>
+                          <FaTimes size={12} />
+                        </Button>
+                      </div>
+                    ) : (
+                      <Form.Select name="district" value={form.district} onChange={handleChange} required>
+                        <option value="">-- District --</option>
+                        {districts.map(d => <option key={d} value={d}>{d}</option>)}
+                      </Form.Select>
+                    )}
+                  </Col>
 
+                  <Col xs={12}>
+                    <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">Other Village (Optional)</Form.Label>
+                    <Form.Control type="text" name="near_village" value={form.near_village} onChange={handleChange} placeholder="Village name" />
+                  </Col>
                 </Row>
-              </Card.Body>
-            </Card>
+              </div>
+            </div>
 
-            {/* Our Working Stages Section - Updated with Work Status */}
-            <Card className="mb-4 border-0 shadow-sm">
-              <Card.Header className="bg-primary text-white fw-bold fs-5 d-flex align-items-center justify-content-between">
-                <div>
-                  <FontAwesomeIcon icon={faScrewdriverWrench} className="me-2" /> Vendor's Working Stages (Cost)
-                </div>
+            {/* Vendor's Working Stages Section */}
+            <div className="ui-card overflow-hidden">
+              <div className="flex items-center justify-between gap-2 bg-primary px-3 py-2.5 text-white">
+                <span className="text-sm font-bold inline-flex items-center gap-1.5 truncate">
+                  <FontAwesomeIcon icon={faScrewdriverWrench} /> Working Stages
+                </span>
                 <Button
                   variant="light"
+                  size="sm"
                   onClick={addStage}
-                  className="fw-bold text-dark d-flex align-items-center px-3 py-1 rounded-pill"
+                  className="fw-bold text-dark d-inline-flex align-items-center px-2.5 py-1 rounded-pill text-nowrap shrink-0"
                 >
-                  <TbPlus className="me-1" size={25} /> Add Stage
+                  <TbPlus className="me-1" size={16} /> Add Stage
                 </Button>
-              </Card.Header>
-              <Card.Body>
+              </div>
+              <div className="p-2.5 sm:p-3 space-y-2.5">
                 {workingStages.map((stage, index) => (
-                  <div key={`our-stage-${index}`} className="mb-4 p-3 border rounded bg-light">
-                    <Row className="mb-3 align-items-center g-2">
+                  <div key={`our-stage-${index}`} className="border border-slate-200 rounded-xl p-2.5 bg-slate-50">
+                    <Row className="g-2 align-items-end">
                       <Col xs={12} md={5}>
-                        <Form.Label className="fw-bold small">Work Description</Form.Label>
+                        <Form.Label className="text-[11px] fw-semibold text-slate-500 mb-1">Work Description</Form.Label>
                         <Form.Control
                           placeholder="e.g., Land Survey, Documentation"
                           value={stage.workingStage}
                           onChange={(e) => updateStage(index, 'workingStage', e.target.value)}
-                          className="p-2"
                         />
                       </Col>
-                      <Col xs={8} md={4}>
-                        <Form.Label className="fw-bold small">Amount (₹)</Form.Label>
+                      <Col xs={7} md={3}>
+                        <Form.Label className="text-[11px] fw-semibold text-slate-500 mb-1">Amount (₹)</Form.Label>
                         <Form.Control
                           type="number"
-                          placeholder="₹ Amount"
+                          placeholder="0"
                           value={stage.workingDescription}
                           onChange={(e) => updateStage(index, 'workingDescription', e.target.value)}
-                          className="p-2"
                         />
                       </Col>
-                      <Col xs={4} md={3}>
-                        <Form.Label className="fw-bold small">Work Status</Form.Label>
-                        <div className="d-flex align-items-center">
-                          <Badge
-                            bg="warning"
-                            className="me-2 p-2 d-flex align-items-center"
-                            style={{ fontSize: '0.85rem' }}
-                          >
-                            <FaClock className="me-1" />
-                            {stage.workstatus.charAt(0).toUpperCase() + stage.workstatus.slice(1)}
-                          </Badge>
-                        </div>
+                      <Col xs={5} md={2}>
+                        <Form.Label className="text-[11px] fw-semibold text-slate-500 mb-1">Status</Form.Label>
+                        <span className="flex w-full items-center justify-center gap-1 rounded-lg bg-amber-100 border border-amber-200 px-2 py-2 text-[10px] font-bold uppercase text-amber-800 whitespace-nowrap">
+                          <FaClock /> {stage.workstatus}
+                        </span>
                       </Col>
-                    </Row>
-                    <Row>
-                      <Col xs={12} className="d-flex justify-content-end">
+                      <Col xs={12} md={2}>
                         <Button
-                          variant="danger"
+                          variant="outline-danger"
+                          size="sm"
                           onClick={() => removeStage(index)}
                           disabled={workingStages.length === 1}
-                          className="fw-bold d-flex align-items-center justify-content-center"
-                          size="sm"
+                          className="w-100 fw-semibold d-inline-flex align-items-center justify-content-center gap-1"
                         >
-                          <TbTrashFilled className="me-1" /> Remove Stage
+                          <TbTrashFilled /> Remove
                         </Button>
                       </Col>
                     </Row>
                   </div>
                 ))}
-              </Card.Body>
-            </Card>
+              </div>
+            </div>
 
-            {/* Vendor's Working Stages Section - Updated field names */}
-            <Card className="mb-4 border-0 shadow-sm">
-              <Card.Header className="bg-success text-white fw-bold fs-5 d-flex align-items-center justify-content-between">
-                <div>
-                  <FontAwesomeIcon icon={faMoneyCheckDollar} className="me-2" /> Payment Stages 
-                </div>
+            {/* Payment Stages Section */}
+            <div className="ui-card overflow-hidden">
+              <div className="flex items-center justify-between gap-2 bg-success px-3 py-2.5 text-white">
+                <span className="text-sm font-bold inline-flex items-center gap-1.5 truncate">
+                  <FontAwesomeIcon icon={faMoneyCheckDollar} /> Payment Stages
+                </span>
                 <Button
                   variant="light"
+                  size="sm"
                   onClick={addStageVendor}
-                  className="fw-bold text-dark d-flex align-items-center px-3 py-1 rounded-pill"
+                  className="fw-bold text-dark d-inline-flex align-items-center px-2.5 py-1 rounded-pill text-nowrap shrink-0"
                 >
-                  <TbPlus className="me-1" size={25} /> Add Stage
+                  <TbPlus className="me-1" size={16} /> Add Stage
                 </Button>
-              </Card.Header>
-              <Card.Body>
+              </div>
+              <div className="p-2.5 sm:p-3 space-y-2.5">
                 {workingStagesVendor.map((stage, index) => (
-                  <Row key={`vendor-stage-${index}`} className="mb-3 align-items-center g-2">
-                    <Col xs={12} md={4}>
-                      <Form.Control
-                        placeholder="Vendor Service Description (e.g., Material Supply, Labor)"
-                        value={stage.workingStagevendor}
-                        onChange={(e) => updateStageVendor(index, 'workingStagevendor', e.target.value)}
-                        className="p-2"
-                      />
-                    </Col>
-                    <Col xs={8} md={3}>
-                      <Form.Control
-                        type="number"
-                        placeholder="₹ Vendor Charged Amount"
-                        value={stage.workingDescriptionvendor}
-                        onChange={(e) => updateStageVendor(index, 'workingDescriptionvendor', e.target.value)}
-                        className="p-2"
-                      />
-                    </Col>
-                           <Col xs={12} md={3} className="mb-3">
-                      <Form.Label className="fw-bold">
-                        <FaCalendarAlt className="me-2" />
-                        Stage Date <span className="text-danger">*</span>
-                      </Form.Label>
-                      <Form.Control
-                        type="date"
-                        placeholder="Stage Date"
-                        value={stage.stageDate}
-                        onChange={(e) => updateStageVendor(index, 'stageDate', e.target.value)}
-                        className="p-2"
-                        required
-                      />
-                    </Col>
-                    {/* <Col xs={8} md={3}>
-                      <Form.Control
-                        type="date"
-                        placeholder="Stage Date"
-                        value={stage.stageDate}
-                        onChange={(e) => updateStageVendor(index, 'stageDate', e.target.value)}
-                        className="p-2"
-                        required
-                      />
-                    </Col> */}
-                    <Col xs={4} md={2} className="d-flex justify-content-end">
-                      <Button
-                        variant="danger"
-                        onClick={() => removeStageVendor(index)}
-                        disabled={workingStagesVendor.length === 1}
-                        className="w-100 fw-bold d-flex align-items-center justify-content-center"
-                      >
-                        <TbTrashFilled className="d-none d-md-inline me-1" /> Remove
-                      </Button>
-                    </Col>
-                  </Row>
+                  <div key={`vendor-stage-${index}`} className="border border-slate-200 rounded-xl p-2.5 bg-slate-50">
+                    <Row className="g-2 align-items-end">
+                      <Col xs={12} md={4}>
+                        <Form.Label className="text-[11px] fw-semibold text-slate-500 mb-1">Description</Form.Label>
+                        <Form.Control
+                          placeholder="Material Supply, Labor..."
+                          value={stage.workingStagevendor}
+                          onChange={(e) => updateStageVendor(index, 'workingStagevendor', e.target.value)}
+                        />
+                      </Col>
+                      <Col xs={6} md={3}>
+                        <Form.Label className="text-[11px] fw-semibold text-slate-500 mb-1">Paid Amount (₹)</Form.Label>
+                        <Form.Control
+                          type="number"
+                          placeholder="0"
+                          value={stage.workingDescriptionvendor}
+                          onChange={(e) => updateStageVendor(index, 'workingDescriptionvendor', e.target.value)}
+                        />
+                      </Col>
+                      <Col xs={6} md={3}>
+                        <Form.Label className="text-[11px] fw-semibold text-slate-500 mb-1">
+                          Date <span className="text-danger">*</span>
+                        </Form.Label>
+                        <Form.Control
+                          type="date"
+                          value={stage.stageDate}
+                          onChange={(e) => updateStageVendor(index, 'stageDate', e.target.value)}
+                          required
+                        />
+                      </Col>
+                      <Col xs={12} md={2}>
+                        <Button
+                          variant="outline-danger"
+                          size="sm"
+                          onClick={() => removeStageVendor(index)}
+                          disabled={workingStagesVendor.length === 1}
+                          className="w-100 fw-semibold d-inline-flex align-items-center justify-content-center gap-1"
+                        >
+                          <TbTrashFilled /> Remove
+                        </Button>
+                      </Col>
+                    </Row>
+                  </div>
                 ))}
-              </Card.Body>
-            </Card>
+              </div>
+            </div>
 
-            {/* Transaction Summary Section */}
-            <Card className="mb-4 border-0 shadow-sm bg-light">
-              <Card.Header className="bg-dark text-white fw-bold fs-5 d-flex align-items-center">
-                <FaCoins className="me-2" /> Transaction Summary
-              </Card.Header>
-              <Card.Body>
-                <Row className="mb-3">
-                  <Col md={6}>
-                    <Form.Group>
-                      <Form.Label className="fw-bold fs-5">
-                        Total Amount Our Side (<FontAwesomeIcon icon={faIndianRupeeSign} />)
-                      </Form.Label>
-                      <Form.Control
-                        value={getTotalAmount().toFixed(2)}
-                        readOnly
-                        className="bg-white fw-bold p-2 text-danger"
-                      />
-                    </Form.Group>
-                  </Col>
-                  <Col md={6}>
-                    <Form.Group>
-                      <Form.Label className="fw-bold fs-5">
-                        Total Vendor Charged Amount (<FontAwesomeIcon icon={faIndianRupeeSign} />)
-                      </Form.Label>
-                      <Form.Control
-                        value={getTotalAmountVendor().toFixed(2)}
-                        readOnly
-                        className="bg-white fw-bold p-2 text-success"
-                      />
-                    </Form.Group>
-                  </Col>
-                </Row>
-
-                <Form.Group className="mb-4">
-                  <Form.Label className="fw-bold fs-5">
-                    Remaining Amount (<FontAwesomeIcon icon={faIndianRupeeSign} />)
-                  </Form.Label>
-                  <Form.Control
-                    value={getRemainingAmount().toFixed(2)}
-                    readOnly
-                    className="bg-white fw-bold p-2 text-primary"
-                  />
-                </Form.Group>
-              </Card.Body>
-            </Card>
+            {/* 3-Column Transaction Summary */}
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="ui-stat-card py-2 px-1.5">
+                <p className="text-[9px] font-semibold uppercase text-rose-500 m-0">Our Side</p>
+                <p className="text-xs sm:text-base font-extrabold text-rose-700 mt-0.5 mb-0 truncate">₹{getTotalAmount().toFixed(2)}</p>
+              </div>
+              <div className="ui-stat-card py-2 px-1.5">
+                <p className="text-[9px] font-semibold uppercase text-emerald-600 m-0">Paid</p>
+                <p className="text-xs sm:text-base font-extrabold text-emerald-700 mt-0.5 mb-0 truncate">₹{getTotalAmountVendor().toFixed(2)}</p>
+              </div>
+              <div className="ui-stat-card py-2 px-1.5">
+                <p className="text-[9px] font-semibold uppercase text-indigo-600 m-0">Remaining</p>
+                <p className="text-xs sm:text-base font-extrabold text-indigo-700 mt-0.5 mb-0 truncate">₹{getRemainingAmount().toFixed(2)}</p>
+              </div>
+            </div>
 
             {/* Optional Description Field */}
-            <Form.Group className="mb-4">
-              <Form.Label className="fw-bold fs-5">
-                <FaPencilAlt className="me-1" /> Description (Optional)
-              </Form.Label>
+            <div className="ui-card p-3">
+              <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">Description (Optional)</Form.Label>
               <Form.Control
                 as="textarea"
-                rows={3}
+                rows={2}
                 name="description"
                 value={form.description}
                 onChange={handleFormChange}
-                placeholder="Add any additional notes or details about this transaction..."
-                className="p-2"
+                placeholder="Additional notes or details..."
               />
-            </Form.Group>
+            </div>
 
             {/* Submit & Reset Buttons */}
-            <div className="text-center mt-5">
+            <div className="grid grid-cols-2 sm:flex sm:justify-center gap-2.5 pt-1">
               <Button
                 type="submit"
                 variant="success"
-                className="fw-bold px-4 py-2 me-3 rounded-pill d-inline-flex align-items-center justify-content-center"
+                className="rounded-xl px-4 py-2.5 fw-semibold d-inline-flex align-items-center justify-content-center gap-1.5 text-nowrap text-xs sm:text-sm"
                 disabled={submitting || loadingVendors || vendors.length === 0}
               >
                 {submitting ? (
                   <>
-                    <Spinner animation="border" size="sm" className="me-2" />
+                    <Spinner animation="border" size="sm" />
                     Saving...
                   </>
                 ) : (
                   <>
-                    <FaSave className="me-2 fs-5" /> Save Transaction
+                    <FaSave /> Save
                   </>
                 )}
               </Button>
               <Button
                 variant="secondary"
-                className="px-4 py-2 fw-bold rounded-pill d-inline-flex align-items-center justify-content-center"
+                className="rounded-xl px-4 py-2.5 fw-semibold d-inline-flex align-items-center justify-content-center gap-1.5 text-nowrap text-xs sm:text-sm"
                 onClick={handleReset}
                 disabled={submitting}
               >
-                <FaUndo className="me-2 fs-5" /> Reset Form
+                <FaUndo /> Reset
               </Button>
             </div>
           </Form>
         )}
-      </Container>
+      </div>
     </div>
   );
 };

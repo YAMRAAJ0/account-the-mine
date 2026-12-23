@@ -6,8 +6,9 @@ import { Container, Form, Button, Row, Col, Alert, Spinner } from "react-bootstr
 import { TbTransactionRupee, TbPlus } from "react-icons/tb";
 import { FaSave, FaExclamationTriangle } from "react-icons/fa";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faIndianRupeeSign, faScrewdriverWrench, faMoneyCheckDollar, faCheckCircle } from "@fortawesome/free-solid-svg-icons";
+import { faScrewdriverWrench, faMoneyCheckDollar, faCheckCircle, faClock } from "@fortawesome/free-solid-svg-icons";
 import {formatDate, formatTime} from "../../../../components/dateformate";
+import AppLoader from "../../../../components/AppLoader";
 
 const EditVendorTransaction = () => {
   const router = useRouter();
@@ -279,259 +280,266 @@ const EditVendorTransaction = () => {
 
   // Show loading spinner while initial data or user role is being determined
   if (loading || userRole === null) {
-    return (
-      <div className="d-flex justify-content-center align-items-center vh-100">
-        <Spinner animation="border" variant="primary" />
-        <p className="fw-semibold my-2 ms-2">Loading Please Wait...</p>
-      </div>
-    );
+    return <AppLoader label="Loading transaction..." />;
   }
 
-  // Display unauthorized message if user role is not admin or manager
   if (userRole !== 'admin' && userRole !== 'manager' && userRole !== 'staff') {
     return (
-      <>
-        <Container className="mt-5 text-center">
-          <Alert variant="danger" className="fw-semibold">
-            <FaExclamationTriangle className="me-2" />
-            You do not have permission to access this page. Redirecting...
-          </Alert>
-        </Container>
-      </>
+      <Container className="mt-5 text-center">
+        <Alert variant="danger" className="fw-semibold">
+          <FaExclamationTriangle className="me-2" />
+          You do not have permission to access this page. Redirecting...
+        </Alert>
+      </Container>
     );
   }
 
   return (
-    <div className="pt-16">
-      <Container className="mt-3 px-3 px-sm-4 py-4 bg-light rounded-4 shadow-sm w-100 w-md-75 mx-auto">
-        <h4 className="text-center mb-4 fs-4 fw-bold text-danger">
-          <TbTransactionRupee className="fs-1 mb-1" /> Edit Vendor Transaction
-        </h4>
+    <div className="ui-page page-enter">
+      <div className="mx-auto max-w-3xl">
+        <div className="text-center mb-3.5">
+          <h4 className="text-base sm:text-xl font-extrabold text-slate-900 m-0 inline-flex items-center gap-2">
+            <TbTransactionRupee className="text-amber-500 w-5 h-5" /> Edit Vendor Transaction
+          </h4>
+        </div>
 
         {error && (
-          <Alert variant="danger" dismissible onClose={() => setError('')} className="text-center fw-semibold">
-            <FaExclamationTriangle className="me-2" /> {error}
+          <Alert variant="danger" dismissible onClose={() => setError('')} className="text-center text-xs sm:text-sm fw-semibold py-2">
+            <FaExclamationTriangle className="me-1" /> {error}
           </Alert>
         )}
         {success && (
-          <Alert variant="success" dismissible onClose={() => setSuccess('')} className="text-center fw-semibold">
+          <Alert variant="success" dismissible onClose={() => setSuccess('')} className="text-center text-xs sm:text-sm fw-semibold py-2">
             {success}
           </Alert>
         )}
 
-        <Form onSubmit={handleSubmit}>
-          {/* Read-only Vendor Name */}
-          <Form.Group className="mb-3">
-            <Form.Label className="fw-bold fs-5 text-center text-wrap text-capitalize">Vendor Name</Form.Label>
-            <Form.Control value={form.vendorName} readOnly className="bg-light" />
-          </Form.Group>
-
-          {/* Read-only Query License and Near Village */}
-          <Row className="my-4">
-            {/* <Col sm={6} className="pb-3 pb-md-0">
-              <Form.Label className="fw-bold fs-5 text-center text-wrap text-capitalize">Query License</Form.Label>
-              <Form.Control value={form.query_license} readOnly className="bg-light" />
-            </Col> */}
-            <Col sm={6}>
-              <Form.Label className="fw-bold fs-5 text-center text-wrap text-capitalize">Nearby Village</Form.Label>
-              <Form.Control value={form.near_village} readOnly className="bg-light" />
-            </Col>
-          </Row>
-
-          <hr className="my-2" />
-
-          {/* Vendor Created At and Payment Status */}
-          <Row className="my-4">
-            <Col sm={4} className="pb-3 pb-md-0">
-              <Form.Group className="mb-3">
-                <Form.Label className="fw-bold fs-5 text-center text-wrap text-capitalize">Transaction Created At</Form.Label>
-                <Form.Control value={vendorCreatedAt ? `${formatDate(vendorCreatedAt)} at ${formatTime(vendorCreatedAt)}` : 'Never'} readOnly className="bg-light" />
-              </Form.Group>
-            </Col>
-            <Col sm={4}>
-              <Form.Group className="mb-3">
-                <Form.Label className="fw-bold fs-5 text-center text-wrap text-capitalize">Transaction Updated At</Form.Label>
-                <Form.Control value={vendorUpdatedAt ? `${formatDate(vendorUpdatedAt)} at ${formatTime(vendorUpdatedAt)}` : 'Never'} readOnly className="bg-light" />
-              </Form.Group>
-            </Col>
-            <Col sm={4}>
-              <Form.Label className="fw-bold fs-5 text-center text-wrap text-capitalize">Transaction Payment Status</Form.Label>
-              <div className={`p-2 rounded text-center fw-bold text-uppercase ${form.paymentstatus === 'paid' ? 'bg-success text-white' : form.paymentstatus === 'pending' ? 'bg-warning text-dark' : 'bg-danger text-white'}`}>
+        <Form onSubmit={handleSubmit} className="space-y-3.5">
+          {/* Compact Vendor & Meta Card */}
+          <div className="ui-card p-3 sm:p-4">
+            <div className="flex items-center justify-between gap-2 mb-2.5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-amber-600 m-0">Vendor Info</p>
+              <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase border ${
+                form.paymentstatus === 'paid' || form.paymentstatus === 'received'
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : 'bg-amber-50 text-amber-700 border-amber-200'
+              }`}>
                 {form.paymentstatus || 'N/A'}
-              </div>
-            </Col>
-          </Row>
-
-          <hr className="my-2" />
-
-          {/* Section for Dynamic Working Stages (Our Side) */}
-          <div className="d-flex justify-content-between align-items-center my-4">
-            <h5 className="fw-bold text-dark fs-5">
-              <FontAwesomeIcon icon={faScrewdriverWrench} className="me-2" />
-              Our Working Stages
-            </h5>
-            <Button variant="primary" onClick={addStage} className="w-25 fs-6 fw-bold text-white text-capitalize text-center justify-content-center align-items-center d-flex gap-1">
-              <TbPlus className="me-1 fw-bold fs-5" size={35} /> Add Stage
-            </Button>
-          </div>
-
-          {workingStages.map((stage, index) => (
-            <div key={`our-stage-${index}`} className="border rounded p-3 mb-3 bg-white">
-              <Row className="align-items-center">
-                <Col sm={4} className="pb-3 pb-md-0">
-                  <Form.Label className="fw-semibold">Work Description</Form.Label>
-                  <Form.Control
-                    placeholder="Work Description"
-                    value={stage.workingStage}
-                    onChange={(e) => updateStage(index, 'workingStage', e.target.value)}
-                  />
-                </Col>
-                <Col sm={3} className="pb-3 pb-md-0">
-                  <Form.Label className="fw-semibold">Amount</Form.Label>
-                  <Form.Control
-                    type="text"
-                    placeholder="Work Details/Amount"
-                    value={stage.workingDescription}
-                    onChange={(e) => updateStage(index, 'workingDescription', e.target.value)}
-                  />
-                </Col>
-                <Col sm={3} className="pb-3 pb-md-0">
-                {/* <Form.Control
-                  type="date"
-                  placeholder="Stage Date"
-                  value={stage.stageDate ? new Date(stage.stageDate).toISOString().split('T')[0] : ''}
-                  onChange={(e) => updateStage(index, 'stageDate', e.target.value)}
-                /> */}
-              </Col>
-                <Col sm={2} className="pb-3 pb-md-0">
-                  <Form.Label className="fw-semibold">Work Status</Form.Label>
-                  <div className={`p-2 rounded text-center fw-bold text-uppercase text-xs ${stage.workstatus === 'complete' ? 'bg-success text-white' : 'bg-warning text-dark'}`}>
-                    <FontAwesomeIcon icon={faCheckCircle} className="me-1" />
-                    {stage.workstatus}
-                  </div>
-                </Col>
-                <Col sm={3} className="pb-3 pb-md-0">
-                  <Form.Label className="fw-semibold">Action</Form.Label>
-                  <Button
-                    variant="danger"
-                    onClick={() => removeStage(index)}
-                    disabled={workingStages.length === 1}
-                    className="w-100 fw-bold text-white"
-                  >
-                    Remove
-                  </Button>
-                </Col>
-              </Row>
+              </span>
             </div>
-          ))}
 
-          <hr className="my-2" />
-
-          {/* Section for Dynamic Working Stages (Vendor Side) */}
-          <div className="d-flex justify-content-between align-items-center my-4">
-            <h5 className="fw-bold text-dark fs-5">
-              <FontAwesomeIcon icon={faMoneyCheckDollar} className="me-2" />
-              Vendor Working Stages
-            </h5>
-            <Button variant="primary" onClick={addStageVendor} className="w-25 fs-6 fw-bold text-white text-capitalize text-center justify-content-center align-items-center d-flex gap-1">
-              <TbPlus className="me-1 fw-bold fs-5" size={35} /> Add Stage
-            </Button>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+              <div className="col-span-2 sm:col-span-1 rounded-lg bg-slate-50 border border-slate-100 p-2">
+                <span className="block text-[10px] text-slate-400">Vendor Name</span>
+                <span className="block font-bold text-slate-900 truncate">{form.vendorName || '—'}</span>
+              </div>
+              <div className="rounded-lg bg-slate-50 border border-slate-100 p-2">
+                <span className="block text-[10px] text-slate-400">Village</span>
+                <span className="block font-semibold text-slate-800 truncate">{form.near_village || '—'}</span>
+              </div>
+              <div className="rounded-lg bg-slate-50 border border-slate-100 p-2">
+                <span className="block text-[10px] text-slate-400">Created</span>
+                <span className="block font-semibold text-slate-800 truncate">{vendorCreatedAt ? formatDate(vendorCreatedAt) : '—'}</span>
+              </div>
+              <div className="col-span-2 sm:col-span-3 rounded-lg bg-slate-50 border border-slate-100 p-2">
+                <span className="block text-[10px] text-slate-400">Updated</span>
+                <span className="block font-semibold text-slate-800 truncate">
+                  {vendorUpdatedAt ? (
+                    <>
+                      {formatDate(vendorUpdatedAt)}
+                      <span className="hidden sm:inline"> · {formatTime(vendorUpdatedAt)}</span>
+                    </>
+                  ) : '—'}
+                </span>
+              </div>
+            </div>
           </div>
 
-          {workingStagesVendor.map((stage, index) => (
-            <Row key={`vendor-stage-${index}`} className="my-2 align-items-center">
-              <Col sm={5} className="pb-3 pb-md-0">
-                <Form.Control
-                  placeholder="Vendor Work Description"
-                  value={stage.workingStagevendor}
-                  onChange={(e) => updateStageVendor(index, 'workingStagevendor', e.target.value)}
-                />
-              </Col>
-              <Col sm={4} className="pb-3 pb-md-0">
-                <Form.Control
-                  type="text"
-                  placeholder="Work Details/Amount"
-                  value={stage.workingDescriptionvendor}
-                  onChange={(e) => updateStageVendor(index, 'workingDescriptionvendor', e.target.value)}
-                />
-              </Col>
-              <Col sm={3} className="pb-3 pb-md-0">
-                <Form.Control
-                  type="date"
-                  placeholder="Stage Date"
-                  value={stage.stageDate ? new Date(stage.stageDate).toISOString().split('T')[0] : ''}
-                  onChange={(e) => updateStageVendor(index, 'stageDate', e.target.value)}
-                />
-              </Col>
-              <Col sm={3} className="pb-3 pb-md-0">
-                <Button variant="danger" onClick={() => removeStageVendor(index)} disabled={workingStagesVendor.length === 1} className="w-75 fw-bold text-white">
-                  Remove
-                </Button>
-              </Col>
-            </Row>
-          ))}
+          {/* Our Working Stages */}
+          <div className="ui-card overflow-hidden">
+            <div className="flex items-center justify-between gap-2 bg-primary px-3 py-2.5 text-white">
+              <span className="text-sm font-bold inline-flex items-center gap-1.5 truncate">
+                <FontAwesomeIcon icon={faScrewdriverWrench} /> Working Stages
+              </span>
+              <Button
+                variant="light"
+                size="sm"
+                onClick={addStage}
+                className="fw-bold text-dark d-inline-flex align-items-center px-2.5 py-1 rounded-pill text-nowrap shrink-0"
+              >
+                <TbPlus className="me-1" size={16} /> Add Stage
+              </Button>
+            </div>
 
-          {/* Calculated Totals: Read-only fields */}
-          <Row className="my-4">
-            <Col sm={6} className="pb-3 pb-md-0">
-              <Form.Label className="fw-bold fs-5">Total Amount (Our Side) (<FontAwesomeIcon icon={faIndianRupeeSign} />)</Form.Label>
-              <Form.Control value={getTotalAmount().toFixed(2)} readOnly className="bg-white" />
-            </Col>
-            <Col sm={6} className="pb-3 pb-md-0">
-              <Form.Label className="fw-bold fs-5">Total Amount (Vendor Side) (<FontAwesomeIcon icon={faIndianRupeeSign} />)</Form.Label>
-              <Form.Control value={getTotalAmountVendor().toFixed(2)} readOnly className="bg-white" />
-            </Col>
-          </Row>
+            <div className="p-2.5 sm:p-3 space-y-2.5">
+              {workingStages.map((stage, index) => (
+                <div key={`our-stage-${index}`} className="border border-slate-200 rounded-xl p-2.5 bg-slate-50">
+                  <Row className="g-2 align-items-end">
+                    <Col xs={12} md={5}>
+                      <Form.Label className="text-[11px] fw-semibold text-slate-500 mb-1">Work Description</Form.Label>
+                      <Form.Control
+                        placeholder="Work Description"
+                        value={stage.workingStage}
+                        onChange={(e) => updateStage(index, 'workingStage', e.target.value)}
+                      />
+                    </Col>
+                    <Col xs={7} md={3}>
+                      <Form.Label className="text-[11px] fw-semibold text-slate-500 mb-1">Amount (₹)</Form.Label>
+                      <Form.Control
+                        type="text"
+                        placeholder="0"
+                        value={stage.workingDescription}
+                        onChange={(e) => updateStage(index, 'workingDescription', e.target.value)}
+                      />
+                    </Col>
+                    <Col xs={5} md={2}>
+                      <Form.Label className="text-[11px] fw-semibold text-slate-500 mb-1">Status</Form.Label>
+                      <span className={`flex w-full items-center justify-center gap-1 rounded-lg border px-2 py-2 text-[10px] font-bold uppercase whitespace-nowrap ${
+                        stage.workstatus === 'complete'
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                          : 'bg-amber-100 border-amber-200 text-amber-800'
+                      }`}>
+                        <FontAwesomeIcon icon={stage.workstatus === 'complete' ? faCheckCircle : faClock} />
+                        {stage.workstatus}
+                      </span>
+                    </Col>
+                    <Col xs={12} md={2}>
+                      <Button
+                        variant="outline-danger"
+                        size="sm"
+                        onClick={() => removeStage(index)}
+                        disabled={workingStages.length === 1}
+                        className="w-100 fw-semibold"
+                      >
+                        Remove
+                      </Button>
+                    </Col>
+                  </Row>
+                </div>
+              ))}
+            </div>
+          </div>
 
-          <Row className="my-4">
-            <Col sm={12} className="pb-3 pb-md-0">
-              <Form.Label className="fw-bold fs-5">Remaining Amount (<FontAwesomeIcon icon={faIndianRupeeSign} />)</Form.Label>
-              <Form.Control value={getRemainingAmount().toFixed(2)} readOnly className="bg-white" />
-            </Col>
-          </Row>
+          {/* Vendor Working Stages */}
+          <div className="ui-card overflow-hidden">
+            <div className="flex items-center justify-between gap-2 bg-success px-3 py-2.5 text-white">
+              <span className="text-sm font-bold inline-flex items-center gap-1.5 truncate">
+                <FontAwesomeIcon icon={faMoneyCheckDollar} /> Payment Stages
+              </span>
+              <Button
+                variant="light"
+                size="sm"
+                onClick={addStageVendor}
+                className="fw-bold text-dark d-inline-flex align-items-center px-2.5 py-1 rounded-pill text-nowrap shrink-0"
+              >
+                <TbPlus className="me-1" size={16} /> Add Stage
+              </Button>
+            </div>
 
-          {/* Description Textarea */}
-          <Form.Group className="my-4">
-            <Form.Label className="fw-bold fs-5">Description (Optional)</Form.Label>
+            <div className="p-2.5 sm:p-3 space-y-2.5">
+              {workingStagesVendor.map((stage, index) => (
+                <div key={`vendor-stage-${index}`} className="border border-slate-200 rounded-xl p-2.5 bg-slate-50">
+                  <Row className="g-2 align-items-end">
+                    <Col xs={12} md={4}>
+                      <Form.Label className="text-[11px] fw-semibold text-slate-500 mb-1">Description</Form.Label>
+                      <Form.Control
+                        placeholder="Vendor Work Description"
+                        value={stage.workingStagevendor}
+                        onChange={(e) => updateStageVendor(index, 'workingStagevendor', e.target.value)}
+                      />
+                    </Col>
+                    <Col xs={6} md={3}>
+                      <Form.Label className="text-[11px] fw-semibold text-slate-500 mb-1">Paid Amount (₹)</Form.Label>
+                      <Form.Control
+                        type="text"
+                        placeholder="0"
+                        value={stage.workingDescriptionvendor}
+                        onChange={(e) => updateStageVendor(index, 'workingDescriptionvendor', e.target.value)}
+                      />
+                    </Col>
+                    <Col xs={6} md={3}>
+                      <Form.Label className="text-[11px] fw-semibold text-slate-500 mb-1">Date</Form.Label>
+                      <Form.Control
+                        type="date"
+                        value={stage.stageDate ? new Date(stage.stageDate).toISOString().split('T')[0] : ''}
+                        onChange={(e) => updateStageVendor(index, 'stageDate', e.target.value)}
+                      />
+                    </Col>
+                    <Col xs={12} md={2}>
+                      <Button
+                        variant="outline-danger"
+                        size="sm"
+                        onClick={() => removeStageVendor(index)}
+                        disabled={workingStagesVendor.length === 1}
+                        className="w-100 fw-semibold"
+                      >
+                        Remove
+                      </Button>
+                    </Col>
+                  </Row>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* 3-Column Summary */}
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="ui-stat-card py-2 px-1.5">
+              <p className="text-[9px] font-semibold uppercase text-rose-500 m-0">Our Side</p>
+              <p className="text-xs sm:text-base font-extrabold text-rose-700 mt-0.5 mb-0 truncate">₹{getTotalAmount().toFixed(2)}</p>
+            </div>
+            <div className="ui-stat-card py-2 px-1.5">
+              <p className="text-[9px] font-semibold uppercase text-emerald-600 m-0">Paid</p>
+              <p className="text-xs sm:text-base font-extrabold text-emerald-700 mt-0.5 mb-0 truncate">₹{getTotalAmountVendor().toFixed(2)}</p>
+            </div>
+            <div className="ui-stat-card py-2 px-1.5">
+              <p className="text-[9px] font-semibold uppercase text-indigo-600 m-0">Remaining</p>
+              <p className="text-xs sm:text-base font-extrabold text-indigo-700 mt-0.5 mb-0 truncate">₹{getRemainingAmount().toFixed(2)}</p>
+            </div>
+          </div>
+
+          {/* Description */}
+          <div className="ui-card p-3">
+            <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">Description (Optional)</Form.Label>
             <Form.Control
               as="textarea"
               rows={2}
               name="description"
               value={form.description}
               onChange={handleFormChange}
-              placeholder="Add any optional notes or remarks about this transaction"
+              placeholder="Optional notes or remarks..."
             />
-          </Form.Group>
+          </div>
 
-          {/* Action Buttons: Save Changes and Go Back */}
-          <div className="d-flex flex-column flex-md-row gap-3 justify-content-center mt-4 flex-wrap align-items-center">
+          {/* Action Buttons */}
+          <div className="grid grid-cols-2 sm:flex sm:justify-center gap-2.5 pt-1">
             <Button
               type="submit"
-              className="px-4 fw-bold rounded-3"
+              className="rounded-xl px-4 py-2.5 fw-semibold d-inline-flex align-items-center justify-content-center gap-1.5 text-nowrap text-xs sm:text-sm"
               variant="success"
               disabled={submitting}
             >
               {submitting ? (
                 <>
-                  <Spinner animation="border" size="sm" className="me-2" />
-                  Saving changes...
+                  <Spinner animation="border" size="sm" />
+                  Saving...
                 </>
               ) : (
                 <>
-                  <FaSave className="me-2 fs-5" /> Save Changes
+                  <FaSave /> Save Changes
                 </>
               )}
             </Button>
             <Button
               variant="secondary"
-              className="px-4 fw-bold rounded-3"
-              onClick={() => router.push("/vendor/transaction")} // Updated redirection path
+              className="rounded-xl px-4 py-2.5 fw-semibold text-nowrap text-xs sm:text-sm"
+              onClick={() => router.push("/vendor/transaction")}
             >
               Go Back
             </Button>
           </div>
         </Form>
-      </Container>
+      </div>
     </div>
   );
 };

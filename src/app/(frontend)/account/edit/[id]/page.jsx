@@ -1,11 +1,10 @@
 'use client';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Container, Form, Row, Col, InputGroup, Button, Spinner, Alert } from 'react-bootstrap';
-import { FaRupeeSign } from 'react-icons/fa';
+import { Container, Button, Alert } from 'react-bootstrap';
+import { FaSave, FaArrowLeft } from 'react-icons/fa';
 import UseAmount from '../../components/EdituseAmount';
 import AppLoader from '../../../components/AppLoader';
-import './style.css';
 
 const makeId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
@@ -317,113 +316,107 @@ const EditExpense = () => {
   }
 
   return (
-    <div className="min-vh-100 bg-light">
-      <Container className="py-5">
-        <Row className="justify-content-center">
-          <Col lg={10}>
-            <div className="bg-white p-4 rounded shadow-sm">
-              <h3 className="text-center text-primary fw-bold mb-4">
-                Edit Cash Management
-              </h3>
+    <div className="ui-page page-enter">
+      <div className="mx-auto max-w-3xl">
+        <div className="text-center mb-3.5">
+          <h4 className="text-base sm:text-xl font-extrabold text-slate-900 m-0">Edit Cash Entry</h4>
+          <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 mb-0">
+            {expense?.nameOfAccount || 'Update cash received and usage items'}
+          </p>
+        </div>
 
-              {error && <Alert variant="danger" className="text-center">{error}</Alert>}
+        {error && <Alert variant="danger" className="text-center text-xs sm:text-sm py-2 mb-3">{error}</Alert>}
 
-              <Form onSubmit={(e) => e.preventDefault()}>
-                <Row className="mb-3">
-                  <Col md={6}>
-                    <Form.Group controlId="name">
-                      <Form.Label className="fw-semibold">Client Name</Form.Label>
-                      <InputGroup>
-                        <InputGroup.Text><FaRupeeSign /></InputGroup.Text>
-                        <Form.Control
-                          type="text"
-                          value={expense?.nameOfAccount || 'N/A'}
-                          readOnly
-                          className="bg-light"
-                        />
-                      </InputGroup>
-                    </Form.Group>
-                  </Col>
-
-                  <Col md={6}>
-                    <Form.Group controlId="initialBalance">
-                      <Form.Label className="fw-semibold">Total Received Amount</Form.Label>
-                      <InputGroup>
-                        <InputGroup.Text><FaRupeeSign /></InputGroup.Text>
-                        <Form.Control
-                          type="number"
-                          placeholder="Enter total received amount"
-                          value={initialBalance}
-                          onChange={(e) => setInitialBalance(e.target.value)}
-                          required
-                        />
-                      </InputGroup>
-                    </Form.Group>
-                  </Col>
-                </Row>
-
-                <Row className="mb-3">
-                  <Col>
-                    <Form.Group controlId="description">
-                      <Form.Label className="fw-semibold">Description</Form.Label>
-                      <Form.Control
-                        type="text"
-                        placeholder="Enter description"
-                        value={description}
-                        onChange={(e) => setDescription(e.target.value)}
-                      />
-                    </Form.Group>
-                  </Col>
-                </Row>
-
-                <Row className="mb-3 text-center">
-                  <Col xs={6}>
-                    <div className="p-2 bg-light rounded">
-                      <small className="text-muted">Total Used</small>
-                      <div className="fw-bold text-danger">₹{totalUsed.toFixed(2)}</div>
-                    </div>
-                  </Col>
-                  <Col xs={6}>
-                    <div className="p-2 bg-light rounded">
-                      <small className="text-muted">Remaining Balance</small>
-                      <div className="fw-bold text-success">₹{remainingBalance.toFixed(2)}</div>
-                    </div>
-                  </Col>
-                </Row>
-
-                <hr className="my-4" />
-
-                <h5 className="text-secondary fw-bold mb-3">Account Details</h5>
-                <UseAmount
-                  expenseItems={expenseItems}
-                  updateExpense={updateExpense}
-                  removeSubExpense={removeSubExpense}
-                  removeAddExpense={removeAddExpense}
-                  addExpense={addExpense}
-                  saveChanges={saveChanges}
-                  saving={saving}
+        <form onSubmit={(e) => { e.preventDefault(); saveChanges(); }} className="space-y-3.5">
+          {/* Basic Details Card */}
+          <div className="ui-card p-3 sm:p-4 space-y-2.5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-600 m-0">
+              Account Details
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Client Name</label>
+                <input
+                  type="text"
+                  value={expense?.nameOfAccount || 'N/A'}
+                  readOnly
+                  className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-600 bg-slate-50"
                 />
-
-                <div className="d-flex justify-content-between mt-4">
-                  <Button variant="outline-secondary" onClick={handleCancel}>
-                    Cancel
-                  </Button>
-                  <Button variant="primary" onClick={saveChanges} disabled={saving}>
-                    {saving ? (
-                      <>
-                        <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" className="me-2" />
-                        Saving...
-                      </>
-                    ) : (
-                      'Save Changes'
-                    )}
-                  </Button>
-                </div>
-              </Form>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Total Received (₹)</label>
+                <input
+                  type="number"
+                  placeholder="0"
+                  value={initialBalance}
+                  onChange={(e) => setInitialBalance(e.target.value)}
+                  className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+                  required
+                />
+              </div>
             </div>
-          </Col>
-        </Row>
-      </Container>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Description</label>
+              <input
+                type="text"
+                placeholder="Enter description"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+              />
+            </div>
+          </div>
+
+          {/* 3-Column Live Summary */}
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="ui-stat-card py-2 px-1.5">
+              <p className="text-[9px] font-semibold uppercase text-emerald-600 m-0">Received</p>
+              <p className="text-xs sm:text-base font-extrabold text-emerald-700 mt-0.5 mb-0 truncate">
+                ₹{(parseFloat(initialBalance) || 0).toFixed(2)}
+              </p>
+            </div>
+            <div className="ui-stat-card py-2 px-1.5">
+              <p className="text-[9px] font-semibold uppercase text-rose-500 m-0">Used</p>
+              <p className="text-xs sm:text-base font-extrabold text-rose-700 mt-0.5 mb-0 truncate">
+                ₹{totalUsed.toFixed(2)}
+              </p>
+            </div>
+            <div className="ui-stat-card py-2 px-1.5">
+              <p className="text-[9px] font-semibold uppercase text-indigo-600 m-0">Remaining</p>
+              <p className="text-xs sm:text-base font-extrabold text-indigo-700 mt-0.5 mb-0 truncate">
+                ₹{remainingBalance.toFixed(2)}
+              </p>
+            </div>
+          </div>
+
+          <UseAmount
+            expenseItems={expenseItems}
+            updateExpense={updateExpense}
+            removeSubExpense={removeSubExpense}
+            removeAddExpense={removeAddExpense}
+            addExpense={addExpense}
+          />
+
+          <div className="grid grid-cols-2 sm:flex sm:justify-center gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={handleCancel}
+              disabled={saving}
+              className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-slate-500 hover:bg-slate-600 text-white px-4 py-2.5 text-xs sm:text-sm font-semibold disabled:opacity-50 transition"
+            >
+              <FaArrowLeft className="w-3 h-3 shrink-0" /> Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 text-xs sm:text-sm font-semibold disabled:opacity-50 transition"
+            >
+              <FaSave className="w-3 h-3 shrink-0" />
+              {saving ? 'Saving...' : 'Save Changes'}
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 };

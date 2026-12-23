@@ -3,9 +3,10 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Container,  Row, Col, Alert, Spinner } from 'react-bootstrap';
+import { Container, Alert } from 'react-bootstrap';
 import { FaExclamationTriangle } from 'react-icons/fa';
 import Form from '../components/Form';
+import AppLoader from '../../components/AppLoader';
 const AddExpense = () => {
   const router = useRouter();
   const [userRole, setUserRole] = useState(null);
@@ -218,7 +219,13 @@ const AddExpense = () => {
         account: '',
       },
     });
-    setExpenseItems([{ description: '', amount: '' }]);
+    setExpenseItems([{
+      id: Date.now().toString(),
+      amount: '',
+      description: '',
+      date: '',
+      subexpense: [],
+    }]);
     setError('');
     setSuccess('');
   };
@@ -325,53 +332,52 @@ const AddExpense = () => {
 
   // Loading state
   if (loading || userRole === null) {
-    return (
-      <>
-      
-        <Container className="text-center py-5">
-          <Spinner animation="border" variant="primary" />
-          <p className="mt-2 fw-semibold">Verifying access...</p>
-        </Container>
-      </>
-    );
+    return <AppLoader label="Verifying access..." />;
   }
 
   // Unauthorized access
   if (userRole !== 'admin') {
     return (
-      <>
-        <Container className="py-5 text-center">
-          <Alert variant="danger" className="fw-semibold">
-            <FaExclamationTriangle className="me-2" />
-            You don't have permission to access this page
-          </Alert>
-        </Container>
-      </>
+      <Container className="py-5 text-center">
+        <Alert variant="danger" className="fw-semibold">
+          <FaExclamationTriangle className="me-2" />
+          You don't have permission to access this page
+        </Alert>
+      </Container>
     );
   }
 
   return (
-    <div className="pt-16">
-      
-      <Container className="py-4">
-        <Row className="mb-4">
-          <Col>
-            <h2 className="text-center mb-4">Add Expense</h2>
-            {error && (
-              <Alert variant="danger" className="mb-3">
-                {error}
-              </Alert>
-            )}
-            {success && (
-              <Alert variant="success" className="mb-3">
-                {success}
-              </Alert>
-            )}
-           
-            <Form form={form} totalExpense={totalExpense} removeAddExpense={removeAddExpense} removeSubExpense={removeSubExpense} addExpense={addExpense} setForm={setForm} updateExpense={updateExpense} isSubmitting={isSubmitting} expenseItems={expenseItems} setExpenseItems={setExpenseItems} handleSubmit={handleSubmit} />
-          </Col>
-        </Row>
-      </Container>
+    <div className="ui-page page-enter">
+      <div className="mx-auto max-w-3xl">
+        <div className="text-center mb-3.5">
+          <h4 className="text-base sm:text-xl font-extrabold text-slate-900 m-0">Add Expense</h4>
+          <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 mb-0">Record funds, main items, and sub-expenses</p>
+        </div>
+        {error && (
+          <Alert variant="danger" dismissible onClose={() => setError('')} className="mb-3 text-xs sm:text-sm py-2">
+            {error}
+          </Alert>
+        )}
+        {success && (
+          <Alert variant="success" dismissible onClose={() => setSuccess('')} className="mb-3 text-xs sm:text-sm py-2">
+            {success}
+          </Alert>
+        )}
+        <Form
+          form={form}
+          totalExpense={totalExpense}
+          removeAddExpense={removeAddExpense}
+          removeSubExpense={removeSubExpense}
+          addExpense={addExpense}
+          setForm={setForm}
+          updateExpense={updateExpense}
+          isSubmitting={isSubmitting}
+          expenseItems={expenseItems}
+          setExpenseItems={setExpenseItems}
+          handleSubmit={handleSubmit}
+        />
+      </div>
     </div>
   );
 };

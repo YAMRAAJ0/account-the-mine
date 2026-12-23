@@ -695,185 +695,223 @@ const ViewVendorTransaction = () => {
 
       <Container fluid className="px-0">
         <Modal show={showModal} onHide={() => setShowModal(false)} size="lg" centered scrollable>
-            <Modal.Header closeButton className="bg-light border-bottom">
-                <Modal.Title className="d-flex align-items-center gap-2">
-                    <FaClipboard className="text-primary" />
-                    <span className="fs-5">Vendor Transaction Details</span>
-                    <Button
-                        variant="outline-warning"
-                        size="sm"
-                        className="ms-auto rounded-pill fw-bold fs-6 text-center justify-content-center align-items-center d-flex gap-1 text-dark"
-                        onClick={downloadPDF}
-                        title="Download as PDF"
-                    >
-                        <FaFilePdf className="me-1" />PDF
-                    </Button>
-                </Modal.Title>
-            </Modal.Header>
-            <Modal.Body id="pdf-content" className="px-3 py-2">
-            {selectedVendorTransaction && (
-              <div>
-                <Row className="g-3 mb-3">
-                  <Col xs={12} sm={6}>
-                    <p>
-                      <FaUser className="me-2 text-secondary" />
-                      <strong>Vendor Name:</strong> {selectedVendorTransaction.vendorName?.vendorName || "N/A"}
-                    </p>
-                    <p>
-                      <FaPhone className="me-2 text-secondary" />
-                      <strong>Phone:</strong> {selectedVendorTransaction.vendorName?.vendorMobile || "N/A"}
-                    </p>
-                    <p>
-                      <FaMapMarkerAlt className="me-2 text-secondary" />
-                      <strong>Location:</strong>
-                    </p>
-                    <div className="fw-bold ms-4">
-                      {[
-                        selectedVendorTransaction.vendorName?.state,
-                        selectedVendorTransaction.vendorName?.district,
-                        selectedVendorTransaction.vendorName?.tehsil,
-                        selectedVendorTransaction.vendorName?.near_village
-                      ].filter(Boolean).join(' • ')}
-                    </div>
-                  </Col>
-                  <Col xs={12} sm={6}>
-                    <p>
-                      <FaCalendarAlt className="me-2 text-secondary" />
-                      <strong>Created At:</strong> {formatDate(selectedVendorTransaction.vendorCreatedAt)} {formatTime(selectedVendorTransaction.vendorCreatedAt)}
-                    </p>
-                    <p>
-                      <FaCalendarAlt className="me-2 text-secondary" />
-                      <strong>Last Updated At:</strong> {formatDate(selectedVendorTransaction.vendorUpdatedAt)} {formatTime(selectedVendorTransaction.vendorUpdatedAt)}
-                    </p>
-                  </Col>
-                </Row>
-                 {/* ... (rest of the modal body is correct) ... */}
-                 <Row className="g-3 text-center mb-3">
-                  <Col xs={12} md={4}>
-                    <div className="bg-light rounded shadow-sm p-2">
-                      <p className="mb-1 fw-bold text-dark">Total Amount</p>
-                      <p className="text-success">
-                        <FaRupeeSign /> {selectedVendorTransaction.totalAmount?.toFixed(2)}
-                      </p>
-                    </div>
-                  </Col>
-                  <Col xs={12} md={4}>
-                    <div className="bg-light rounded shadow-sm p-2">
-                      <p className="mb-1 fw-bold text-dark">Received Amount</p>
-                      <p className="text-primary">
-                        <FaRupeeSign /> {selectedVendorTransaction.totalAmountvendor?.toFixed(2)}
-                      </p>
-                    </div>
-                  </Col>
-                  <Col xs={12} md={4}>
-                    <div className="bg-light rounded shadow-sm p-2">
-                      <p className="mb-1 fw-bold text-dark">Remaining Amount</p>
-                      <p className="text-danger">
-                        <FaRupeeSign /> {selectedVendorTransaction.remainingAmount?.toFixed(2) || (selectedVendorTransaction.totalAmount - selectedVendorTransaction.totalAmountvendor).toFixed(2)}
-                      </p>
-                    </div>
-                  </Col>
-                </Row>
+          <Modal.Header closeButton closeVariant="white" className="bg-slate-900 text-white border-0 py-2.5 px-3">
+            <div className="flex items-center justify-between gap-2 w-full pr-2 min-w-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <FaClipboard className="text-amber-400 shrink-0" />
+                <span className="text-sm sm:text-base font-bold truncate">Transaction Details</span>
+              </div>
+              <Button
+                variant="warning"
+                size="sm"
+                className="rounded-pill fw-bold d-inline-flex align-items-center gap-1 text-dark shrink-0 px-2.5 py-1 text-xs"
+                onClick={downloadPDF}
+                title="Download as PDF"
+              >
+                <FaFilePdf />
+                <span>PDF</span>
+              </Button>
+            </div>
+          </Modal.Header>
+          <Modal.Body id="pdf-content" className="p-3 bg-slate-50">
+            {selectedVendorTransaction && (() => {
+              const totalAmt = Number(selectedVendorTransaction.totalAmount) || 0;
+              const paidAmt = Number(selectedVendorTransaction.totalAmountvendor) || 0;
+              const dueAmt = selectedVendorTransaction.remainingAmount !== undefined && selectedVendorTransaction.remainingAmount !== null
+                ? Number(selectedVendorTransaction.remainingAmount)
+                : totalAmt - paidAmt;
+              const stageCount = Math.max(
+                selectedVendorTransaction.workingStage?.length || 0,
+                selectedVendorTransaction.workingStagevendor?.length || 0
+              );
+              const locationText = [
+                selectedVendorTransaction.vendorName?.near_village,
+                selectedVendorTransaction.vendorName?.tehsil,
+                selectedVendorTransaction.vendorName?.district,
+                selectedVendorTransaction.vendorName?.state,
+              ].filter(Boolean).join(", ");
 
-                {/* Payment Status & Description */}
-                <Row className="mb-3">
-                  <Col xs={12}>
-                    <p>
-                      <strong>Payment Status:</strong>{" "}
-                      <Button
-                        variant={selectedVendorTransaction.paymentstatus === "pending" ? "danger" : "success"}
+              return (
+                <div className="space-y-3">
+                  {/* Vendor Meta Card */}
+                  <div className="ui-card p-3">
+                    <div className="flex items-start justify-between gap-2 mb-2.5">
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-slate-900 m-0 flex items-center gap-1.5 truncate">
+                          <FaUser className="text-amber-500 shrink-0 w-3.5 h-3.5" />
+                          <span className="truncate">{selectedVendorTransaction.vendorName?.vendorName || "N/A"}</span>
+                        </p>
+                        <p className="text-[11px] text-slate-400 m-0 mt-0.5">
+                          {formatDate(selectedVendorTransaction.vendorCreatedAt)} · {formatTime(selectedVendorTransaction.vendorCreatedAt)}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
                         onClick={() => togglePaymentStatus(selectedVendorTransaction.id)}
-                        className="rounded-pill text-capitalize fw-bold fs-6 ms-2"
-                        size="sm"
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase border shrink-0 transition ${
+                          selectedVendorTransaction.paymentstatus === "pending"
+                            ? "bg-rose-50 text-rose-700 border-rose-200"
+                            : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        }`}
                       >
                         {selectedVendorTransaction.paymentstatus}
-                      </Button>
-                    </p>
-                    <p>
-                      <strong>Transaction Description:</strong> {selectedVendorTransaction.description || "N/A"}
-                    </p>
-                  </Col>
-                </Row>
+                      </button>
+                    </div>
 
-                {/* Working Stage Table */}
-                <hr />
-                <h6 className="text-secondary mb-3">
-                  <FaWrench className="me-2" />Work Progress Stages
-                </h6>
-                <div className="table-responsive">
-                  <Table bordered hover className="text-center align-middle">
-                    <thead className="table-light">
-                      <tr>
-                        <th>S.No</th>
-                        <th>Company Stage</th>
-                        <th>Company Description</th>
-                        <th>Work Status</th>
-                        <th>Vendor Stage</th>
-                        <th>Vendor Description</th>
-                        <th>Stage Date</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {Array.from({
-                        length: Math.max(
-                          selectedVendorTransaction.workingStage?.length || 0,
-                          selectedVendorTransaction.workingStagevendor?.length || 0
-                        )
-                      }).map((_, index) => {
-                        const companyStage = selectedVendorTransaction.workingStage?.[index];
-                        const vendorStage = selectedVendorTransaction.workingStagevendor?.[index];
-                        const workStatus = companyStage?.workstatus || "incomplete";
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div className="rounded-lg bg-slate-50 border border-slate-100 p-2">
+                        <span className="block text-[10px] text-slate-400">Phone</span>
+                        <span className="block font-semibold text-slate-800 truncate">{selectedVendorTransaction.vendorName?.vendorMobile || "N/A"}</span>
+                      </div>
+                      <div className="rounded-lg bg-slate-50 border border-slate-100 p-2">
+                        <span className="block text-[10px] text-slate-400">Updated</span>
+                        <span className="block font-semibold text-slate-800 truncate">{formatDate(selectedVendorTransaction.vendorUpdatedAt)}</span>
+                      </div>
+                      {locationText && (
+                        <div className="col-span-2 rounded-lg bg-slate-50 border border-slate-100 p-2">
+                          <span className="block text-[10px] text-slate-400">Location</span>
+                          <span className="block font-semibold text-slate-800 truncate">{locationText}</span>
+                        </div>
+                      )}
+                    </div>
 
-                        return (
-                          <tr key={index}>
-                            <td>{index + 1}</td>
-                            <td>{companyStage?.workingStage || "N/A"}</td>
-                            <td>{companyStage?.workingDescription || "N/A"}</td>
-                            <td>
-                              <Button
-                                variant={workStatus === "incomplete" ? "danger" : "success"}
-                                onClick={() => toggleWorkStatus(selectedVendorTransaction.id, index)}
-                                className="rounded-pill text-capitalize fw-bold"
-                                size="sm"
-                                disabled={!companyStage}
-                              >
-                                {workStatus === "incomplete" ? (
-                                  <>
-                                    <FaTimesCircle className="me-1" />
-                                    Incomplete
-                                  </>
-                                ) : (
-                                  <>
-                                    <FaCheckCircle className="me-1" />
-                                    Complete
-                                  </>
+                    {selectedVendorTransaction.description && (
+                      <p className="mt-2.5 mb-0 text-xs text-slate-600 rounded-lg bg-amber-50/70 border border-amber-100 px-2.5 py-1.5">
+                        <strong>Note:</strong> {selectedVendorTransaction.description}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* 3-Column Compact Amount KPIs */}
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="rounded-xl bg-white border border-slate-200 p-2 shadow-sm">
+                      <p className="text-[9px] font-semibold uppercase text-slate-400 m-0">Total</p>
+                      <p className="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5 mb-0 truncate">₹{totalAmt.toFixed(2)}</p>
+                    </div>
+                    <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-2 shadow-sm">
+                      <p className="text-[9px] font-semibold uppercase text-emerald-600 m-0">Paid</p>
+                      <p className="text-xs sm:text-sm font-extrabold text-emerald-700 mt-0.5 mb-0 truncate">₹{paidAmt.toFixed(2)}</p>
+                    </div>
+                    <div className="rounded-xl bg-indigo-50 border border-indigo-200 p-2 shadow-sm">
+                      <p className="text-[9px] font-semibold uppercase text-indigo-600 m-0">Remaining</p>
+                      <p className="text-xs sm:text-sm font-extrabold text-indigo-700 mt-0.5 mb-0 truncate">₹{dueAmt.toFixed(2)}</p>
+                    </div>
+                  </div>
+
+                  {/* Work Progress Stages */}
+                  <div className="ui-card overflow-hidden">
+                    <div className="flex items-center gap-1.5 bg-slate-100 border-b border-slate-200 px-3 py-2 text-xs font-bold text-slate-700">
+                      <FaWrench className="w-3 h-3 text-slate-500" /> Work Progress Stages
+                    </div>
+
+                    {/* Mobile Stage Cards */}
+                    <div className="md:hidden divide-y divide-slate-100">
+                      {stageCount > 0 ? (
+                        Array.from({ length: stageCount }).map((_, index) => {
+                          const companyStage = selectedVendorTransaction.workingStage?.[index];
+                          const vendorStage = selectedVendorTransaction.workingStagevendor?.[index];
+                          const workStatus = companyStage?.workstatus || "incomplete";
+                          return (
+                            <div key={index} className="p-2.5 space-y-1.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[11px] font-bold text-slate-500">Stage #{index + 1}</span>
+                                {companyStage && (
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleWorkStatus(selectedVendorTransaction.id, index)}
+                                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold capitalize border transition ${
+                                      workStatus === "incomplete"
+                                        ? "bg-rose-50 text-rose-700 border-rose-200"
+                                        : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                    }`}
+                                  >
+                                    {workStatus === "incomplete" ? <><FaTimesCircle /> Incomplete</> : <><FaCheckCircle /> Complete</>}
+                                  </button>
                                 )}
-                              </Button>
-                              {!companyStage && (
-                                <small className="d-block text-muted mt-1">No stage data</small>
-                              )}
-                            </td>
-                            <td>{vendorStage?.workingStagevendor || "N/A"}</td>
-                            <td>{vendorStage?.workingDescriptionvendor || "N/A"}</td>
-                            <td>
-                              {vendorStage?.stageDate ? (
-                                <div>
-                                  <div className="fw-bold text-primary">
-                                    {new Date(vendorStage.stageDate).toLocaleDateString('en-GB')}
-                                  </div>
+                              </div>
+                              <div className="grid grid-cols-2 gap-1.5 text-xs">
+                                <div className="rounded-lg bg-slate-50 border border-slate-100 p-2">
+                                  <span className="block text-[9px] uppercase text-slate-400">Company</span>
+                                  <span className="block font-semibold text-slate-800 truncate">{companyStage?.workingStage || "—"}</span>
+                                  <span className="block text-[11px] font-bold text-rose-600">{companyStage?.workingDescription ? `₹${companyStage.workingDescription}` : ""}</span>
                                 </div>
-                              ) : (
-                                <span className="text-muted">No date</span>
-                              )}
-                            </td>
+                                <div className="rounded-lg bg-slate-50 border border-slate-100 p-2">
+                                  <span className="block text-[9px] uppercase text-slate-400">Vendor Paid</span>
+                                  <span className="block font-semibold text-slate-800 truncate">{vendorStage?.workingStagevendor || "—"}</span>
+                                  <span className="block text-[11px] font-bold text-emerald-600">
+                                    {vendorStage?.workingDescriptionvendor ? `₹${vendorStage.workingDescriptionvendor}` : ""}
+                                    {vendorStage?.stageDate ? ` · ${new Date(vendorStage.stageDate).toLocaleDateString("en-GB")}` : ""}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })
+                      ) : (
+                        <div className="py-6 text-center text-xs text-slate-400">No stages added.</div>
+                      )}
+                    </div>
+
+                    {/* Desktop Stage Table */}
+                    <div className="hidden md:block table-responsive">
+                      <Table bordered hover className="text-center align-middle mb-0">
+                        <thead className="table-light">
+                          <tr>
+                            <th>#</th>
+                            <th>Company Stage</th>
+                            <th>Amount</th>
+                            <th>Work Status</th>
+                            <th>Vendor Stage</th>
+                            <th>Paid</th>
+                            <th>Stage Date</th>
                           </tr>
-                        );
-                      })}
-                    </tbody>
-                  </Table>
+                        </thead>
+                        <tbody>
+                          {Array.from({ length: stageCount }).map((_, index) => {
+                            const companyStage = selectedVendorTransaction.workingStage?.[index];
+                            const vendorStage = selectedVendorTransaction.workingStagevendor?.[index];
+                            const workStatus = companyStage?.workstatus || "incomplete";
+                            return (
+                              <tr key={index}>
+                                <td>{index + 1}</td>
+                                <td>{companyStage?.workingStage || "N/A"}</td>
+                                <td>{companyStage?.workingDescription || "N/A"}</td>
+                                <td>
+                                  <Button
+                                    variant={workStatus === "incomplete" ? "danger" : "success"}
+                                    onClick={() => toggleWorkStatus(selectedVendorTransaction.id, index)}
+                                    className="rounded-pill text-capitalize fw-bold d-inline-flex align-items-center justify-content-center"
+                                    size="sm"
+                                    disabled={!companyStage}
+                                  >
+                                    {workStatus === "incomplete" ? (
+                                      <><FaTimesCircle className="me-1" />Incomplete</>
+                                    ) : (
+                                      <><FaCheckCircle className="me-1" />Complete</>
+                                    )}
+                                  </Button>
+                                </td>
+                                <td>{vendorStage?.workingStagevendor || "N/A"}</td>
+                                <td>{vendorStage?.workingDescriptionvendor || "N/A"}</td>
+                                <td>
+                                  {vendorStage?.stageDate ? (
+                                    <div className="fw-bold text-primary">
+                                      {new Date(vendorStage.stageDate).toLocaleDateString("en-GB")}
+                                    </div>
+                                  ) : (
+                                    <span className="text-muted">—</span>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </Table>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
           </Modal.Body>
         </Modal>
 

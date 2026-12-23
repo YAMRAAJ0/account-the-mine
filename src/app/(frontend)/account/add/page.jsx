@@ -1,13 +1,10 @@
 'use client';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Container, Form, Button, Row, Col, Alert, Spinner, InputGroup } from 'react-bootstrap';
-import { FaPlus, FaExclamationTriangle, FaTrash, FaRupeeSign, FaAlignJustify, FaCalendarAlt } from 'react-icons/fa';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faSave as faSaveIcon } from '@fortawesome/free-solid-svg-icons';
+import { Container, Alert } from 'react-bootstrap';
+import { FaExclamationTriangle, FaSave, FaUndo } from 'react-icons/fa';
 import UseAmount from '../components/useAmount';
 import AppLoader from '../../components/AppLoader';
-import './style.css';
 
 const createEmptyItem = () => ({
   id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -323,127 +320,115 @@ const AddExpense = () => {
   }
 
   return (
-    <div className="min-vh-100 bg-light">
-      <Container className="py-5">
-        <Row className="justify-content-center">
-          <Col lg={10}>
-            <div className="bg-white rounded shadow-sm p-4">
-              <h3 className="mb-4 text-center text-primary fw-bold">
-                Cash Management Entry
-              </h3>
+    <div className="ui-page page-enter">
+      <div className="mx-auto max-w-3xl">
+        <div className="text-center mb-3.5">
+          <h4 className="text-base sm:text-xl font-extrabold text-slate-900 m-0">Add Cash Entry</h4>
+          <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 mb-0">Record cash received and usage breakdown</p>
+        </div>
 
-              {error && <Alert variant="danger" className="text-center">{error}</Alert>}
-              {success && <Alert variant="success" className="text-center">{success}</Alert>}
+        {error && <Alert variant="danger" className="text-center text-xs sm:text-sm py-2 mb-3">{error}</Alert>}
+        {success && <Alert variant="success" className="text-center text-xs sm:text-sm py-2 mb-3">{success}</Alert>}
 
-              <Form onSubmit={handleSubmit}>
-                <Row className="mb-3">
-                  <Col md={6}>
-                    <Form.Group controlId="name">
-                      <Form.Label className="fw-semibold">Client Name</Form.Label>
-                      <InputGroup>
-                        <InputGroup.Text><FaPlus /></InputGroup.Text>
-                        <Form.Control
-                          type="text"
-                          placeholder="Enter client name"
-                          value={form.name}
-                          onChange={(e) => handleFieldChange('name', e.target.value)}
-                          required
-                        />
-                      </InputGroup>
-                    </Form.Group>
-                  </Col>
-
-                  <Col md={6}>
-                    <Form.Group controlId="initialBalance">
-                      <Form.Label className="fw-semibold">Total Received Amount</Form.Label>
-                      <InputGroup>
-                        <InputGroup.Text><FaRupeeSign /></InputGroup.Text>
-                        <Form.Control
-                          type="number"
-                          placeholder="Enter amount"
-                          value={form.initialBalance}
-                          onChange={(e) => handleFieldChange('initialBalance', e.target.value)}
-                          required
-                        />
-                      </InputGroup>
-                    </Form.Group>
-                  </Col>
-                </Row>
-
-                <Row className="mb-3">
-                  <Col>
-                    <Form.Group controlId="description">
-                      <Form.Label className="fw-semibold">Description</Form.Label>
-                      <InputGroup>
-                        <InputGroup.Text><FaAlignJustify /></InputGroup.Text>
-                        <Form.Control
-                          type="text"
-                          placeholder="Enter purpose/description"
-                          value={form.description}
-                          onChange={(e) => handleFieldChange('description', e.target.value)}
-                          required
-                        />
-                      </InputGroup>
-                    </Form.Group>
-                  </Col>
-                </Row>
-
-                <Row className="mb-3 text-center">
-                  <Col xs={6}>
-                    <div className="p-2 bg-light rounded">
-                      <small className="text-muted">Total Used</small>
-                      <div className="fw-bold text-danger">₹{totalExpense.toFixed(2)}</div>
-                    </div>
-                  </Col>
-                  <Col xs={6}>
-                    <div className="p-2 bg-light rounded">
-                      <small className="text-muted">Remaining Balance</small>
-                      <div className="fw-bold text-success">₹{remainingBalance.toFixed(2)}</div>
-                    </div>
-                  </Col>
-                </Row>
-
-                <hr className="my-4" />
-
-                <h5 className="text-secondary fw-bold mb-3">
-                  <FaCalendarAlt className="me-2" />
-                  Add Account
-                </h5>
-
-                <UseAmount
-                  expenseItems={expenseItems}
-                  updateExpense={updateExpense}
-                  removeSubExpense={removeSubExpense}
-                  removeAddExpense={removeAddExpense}
-                  addExpense={addExpense}
-                  isSubmitting={isSubmitting}
+        <form onSubmit={handleSubmit} className="space-y-3.5">
+          {/* Basic Details Card */}
+          <div className="ui-card p-3 sm:p-4 space-y-2.5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-600 m-0">
+              Account Details
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Client Name <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="Enter client name"
+                  value={form.name}
+                  onChange={(e) => handleFieldChange('name', e.target.value)}
+                  className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+                  required
                 />
-
-                <div className="d-flex justify-content-between mt-4">
-                  <Button variant="secondary" onClick={handleReset}>
-                    <FaTrash className="me-2" />
-                    Reset
-                  </Button>
-
-                  <Button variant="primary" type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? (
-                      <>
-                        <Spinner animation="border" size="sm" className="me-2" />
-                        Saving...
-                      </>
-                    ) : (
-                      <>
-                        <FontAwesomeIcon icon={faSaveIcon} className="me-2" />
-                        Save
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </Form>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Total Received (₹) <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="number"
+                  placeholder="0"
+                  value={form.initialBalance}
+                  onChange={(e) => handleFieldChange('initialBalance', e.target.value)}
+                  className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+                  required
+                />
+              </div>
             </div>
-          </Col>
-        </Row>
-      </Container>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Description <span className="text-rose-500">*</span>
+              </label>
+              <input
+                type="text"
+                placeholder="Purpose or description..."
+                value={form.description}
+                onChange={(e) => handleFieldChange('description', e.target.value)}
+                className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+                required
+              />
+            </div>
+          </div>
+
+          {/* 3-Column Live Summary */}
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="ui-stat-card py-2 px-1.5">
+              <p className="text-[9px] font-semibold uppercase text-emerald-600 m-0">Received</p>
+              <p className="text-xs sm:text-base font-extrabold text-emerald-700 mt-0.5 mb-0 truncate">
+                ₹{(parseFloat(form.initialBalance) || 0).toFixed(2)}
+              </p>
+            </div>
+            <div className="ui-stat-card py-2 px-1.5">
+              <p className="text-[9px] font-semibold uppercase text-rose-500 m-0">Used</p>
+              <p className="text-xs sm:text-base font-extrabold text-rose-700 mt-0.5 mb-0 truncate">
+                ₹{totalExpense.toFixed(2)}
+              </p>
+            </div>
+            <div className="ui-stat-card py-2 px-1.5">
+              <p className="text-[9px] font-semibold uppercase text-indigo-600 m-0">Remaining</p>
+              <p className="text-xs sm:text-base font-extrabold text-indigo-700 mt-0.5 mb-0 truncate">
+                ₹{remainingBalance.toFixed(2)}
+              </p>
+            </div>
+          </div>
+
+          <UseAmount
+            expenseItems={expenseItems}
+            updateExpense={updateExpense}
+            removeSubExpense={removeSubExpense}
+            removeAddExpense={removeAddExpense}
+            addExpense={addExpense}
+          />
+
+          <div className="grid grid-cols-2 sm:flex sm:justify-center gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={handleReset}
+              disabled={isSubmitting}
+              className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-slate-500 hover:bg-slate-600 text-white px-4 py-2.5 text-xs sm:text-sm font-semibold disabled:opacity-50 transition"
+            >
+              <FaUndo className="w-3 h-3 shrink-0" /> Reset
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 text-xs sm:text-sm font-semibold disabled:opacity-50 transition"
+            >
+              <FaSave className="w-3 h-3 shrink-0" />
+              {isSubmitting ? 'Saving...' : 'Save Cash'}
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 };
