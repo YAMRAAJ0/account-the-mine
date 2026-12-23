@@ -65,26 +65,26 @@ export default function ClientHubPage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-2 gap-3 sm:gap-4">
         {options.map(({ title, desc, href, icon: Icon, badge }) => (
           <Link
             key={href}
             href={href}
-            className="ui-dashboard-card group flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-6 no-underline shadow-sm active:scale-[0.98]"
+            className="ui-dashboard-card group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 no-underline shadow-sm active:scale-[0.98]"
           >
             <div>
-              <div className={`mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl border ${badge}`}>
-                <Icon className="h-6 w-6" />
+              <div className={`mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl border ${badge}`}>
+                <Icon className="h-4 w-4" />
               </div>
-              <h2 className="text-lg font-bold text-slate-900 m-0 group-hover:text-indigo-700 transition">
+              <h2 className="text-sm sm:text-base font-bold text-slate-900 m-0 group-hover:text-indigo-700 transition">
                 {title}
               </h2>
-              <p className="text-sm text-slate-500 mt-1.5 mb-0">{desc}</p>
+              <p className="text-xs sm:text-sm text-slate-500 mt-1 mb-0">{desc}</p>
             </div>
 
-            <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-slate-500 group-hover:text-indigo-600 transition">
+            <div className="mt-4 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-slate-500 group-hover:text-indigo-600 transition">
               <span>Open</span>
-              <FaArrowRight className="transition-transform group-hover:translate-x-1" />
+              <FaArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-1" />
             </div>
           </Link>
         ))}
