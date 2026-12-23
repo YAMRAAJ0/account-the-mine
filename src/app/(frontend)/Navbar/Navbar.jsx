@@ -110,6 +110,8 @@ export default function Navbar() {
   }, [])
 
   const currentTitle = useMemo(() => {
+    if (pathname === '/client') return 'Clients'
+    if (pathname === '/vendor') return 'Vendors'
     for (const item of navigation) {
       if (item.href && isActive(item.href)) return item.title
       if (item.children) {
@@ -118,7 +120,47 @@ export default function Navbar() {
       }
     }
     return 'Accounts Management'
-  }, [navigation, isActive])
+  }, [navigation, isActive, pathname])
+
+  const bottomNavItems = useMemo(() => {
+    const items = [
+      { title: 'Home', href: '/', icon: 'dashboard', match: (p) => p === '/' },
+      { title: 'Client', href: '/client', icon: 'clients', match: (p) => p === '/client' || p?.startsWith('/client/') },
+    ]
+    if (user?.role && user.role !== 'guest') {
+      items.push({
+        title: 'Vendor',
+        href: '/vendor',
+        icon: 'vendors',
+        match: (p) => p === '/vendor' || p?.startsWith('/vendor/'),
+      })
+    }
+    if (user?.role === 'admin') {
+      items.push({
+        title: 'Expense',
+        href: '/expense',
+        icon: 'expense',
+        match: (p) => p === '/expense' || p?.startsWith('/expense/'),
+      })
+    }
+    if (user?.role === 'admin' || user?.role === 'manager') {
+      items.push({
+        title: 'Cash',
+        href: '/account',
+        icon: 'cash',
+        match: (p) => p === '/account' || p?.startsWith('/account/'),
+      })
+    }
+    if (user?.role === 'admin') {
+      items.push({
+        title: 'Access',
+        href: '/access-control',
+        icon: 'access',
+        match: (p) => p === '/access-control' || p?.startsWith('/access-control/'),
+      })
+    }
+    return items
+  }, [user])
 
   const renderNavContent = (onNavigate) => (
     <div className="flex h-full flex-col bg-slate-900 text-slate-200">
@@ -321,6 +363,44 @@ export default function Navbar() {
           </div>
         </div>
       </header>
+
+      {/* Mobile Fixed Bottom Icon Navigation */}
+      <nav
+        aria-label="Mobile bottom navigation"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200/90 bg-white/95 backdrop-blur-lg shadow-[0_-4px_20px_rgba(15,23,42,0.06)] pb-[env(safe-area-inset-bottom)]"
+      >
+        <div className="flex h-16 items-stretch justify-around px-1">
+          {bottomNavItems.map((item) => {
+            const Icon = ICONS[item.icon] || HomeIcon
+            const active = item.match(pathname)
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={classNames(
+                  'relative flex flex-1 flex-col items-center justify-center gap-0.5 no-underline transition-colors duration-150',
+                  active ? 'text-slate-900' : 'text-slate-400 hover:text-slate-700',
+                )}
+              >
+                {active && (
+                  <span className="absolute top-0 h-0.5 w-8 rounded-b-full bg-amber-500" />
+                )}
+                <span
+                  className={classNames(
+                    'flex h-8 w-10 items-center justify-center rounded-xl transition-colors duration-150',
+                    active ? 'bg-amber-500/15 text-amber-600' : '',
+                  )}
+                >
+                  <Icon className="h-5 w-5" />
+                </span>
+                <span className={classNames('text-[10px] leading-none', active ? 'font-bold' : 'font-medium')}>
+                  {item.title}
+                </span>
+              </Link>
+            )
+          })}
+        </div>
+      </nav>
 
       <RouteProgress />
     </>
