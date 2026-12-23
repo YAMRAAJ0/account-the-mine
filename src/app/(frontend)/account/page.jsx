@@ -247,20 +247,27 @@ const ViewExpense = () => {
   return (
     <div className="ui-page page-enter">
       {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-900 text-amber-400 shadow-sm">
-            <FaWallet className="w-5 h-5" />
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl bg-slate-900 text-amber-400 shadow-sm">
+              <FaWallet className="w-4 h-4 sm:w-5 sm:h-5" />
+            </div>
+            <div className="min-w-0">
+              <h1 className="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 m-0 truncate">
+                Cash Management
+              </h1>
+              <p className="text-[11px] sm:text-xs text-slate-500 m-0">{totalDocs} accounts</p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-xl font-extrabold tracking-tight text-slate-900 m-0">Cash Management</h1>
-            <p className="text-xs text-slate-500 m-0">{totalDocs} total accounts (batch {serverPage}, 100/request)</p>
+          <div className="md:hidden shrink-0">
+            <AddComponent title="Add Cash" router={router} route="/account/add" />
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
-          <div className="ui-search w-full sm:w-72">
-            <FaSearch className="text-slate-400 shrink-0" />
+        <div className="flex items-center gap-2.5 w-full md:w-auto">
+          <div className="ui-search w-full md:w-72">
+            <FaSearch className="text-slate-400 shrink-0 text-xs" />
             <input
               type="text"
               placeholder="Search account name..."
@@ -268,38 +275,52 @@ const ViewExpense = () => {
               onChange={handleSearch}
             />
           </div>
-          <AddComponent title="Add Cash" router={router} route="/account/add" />
+          <div className="hidden md:block">
+            <AddComponent title="Add Cash" router={router} route="/account/add" />
+          </div>
         </div>
       </div>
 
-      {/* KPI Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-        <div className="ui-stat-card flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 m-0">Total Received</p>
-            <p className="text-2xl font-extrabold text-slate-900 mt-1 mb-0">₹{formatINR(summary.received)}</p>
+      {/* Compact KPI Stat Cards (3-across even on mobile!) */}
+      <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-4">
+        <div className="ui-stat-card flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+          <div className="min-w-0">
+            <p className="text-[9px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500 m-0 truncate">
+              Received
+            </p>
+            <p className="text-xs sm:text-2xl font-extrabold text-slate-900 mt-0.5 mb-0 truncate">
+              ₹{formatINR(summary.received)}
+            </p>
           </div>
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+          <div className="hidden sm:flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 shrink-0">
             <FaArrowDown />
           </div>
         </div>
 
-        <div className="ui-stat-card flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 m-0">Total Used</p>
-            <p className="text-2xl font-extrabold text-slate-900 mt-1 mb-0">₹{formatINR(summary.used)}</p>
+        <div className="ui-stat-card flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+          <div className="min-w-0">
+            <p className="text-[9px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500 m-0 truncate">
+              Used
+            </p>
+            <p className="text-xs sm:text-2xl font-extrabold text-slate-900 mt-0.5 mb-0 truncate">
+              ₹{formatINR(summary.used)}
+            </p>
           </div>
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+          <div className="hidden sm:flex h-11 w-11 items-center justify-center rounded-xl bg-rose-50 text-rose-600 shrink-0">
             <FaArrowUp />
           </div>
         </div>
 
-        <div className="ui-stat-card flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 m-0">Total Remaining</p>
-            <p className="text-2xl font-extrabold text-indigo-700 mt-1 mb-0">₹{formatINR(summary.remaining)}</p>
+        <div className="ui-stat-card flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+          <div className="min-w-0">
+            <p className="text-[9px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500 m-0 truncate">
+              Remaining
+            </p>
+            <p className="text-xs sm:text-2xl font-extrabold text-indigo-700 mt-0.5 mb-0 truncate">
+              ₹{formatINR(summary.remaining)}
+            </p>
           </div>
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+          <div className="hidden sm:flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 shrink-0">
             <FaCheckCircle />
           </div>
         </div>
@@ -307,8 +328,55 @@ const ViewExpense = () => {
 
       {error && <Alert variant="danger" className="text-center mb-4">{error}</Alert>}
 
-      {/* Table Card */}
-      <div className="ui-card overflow-hidden">
+      {/* Mobile Card List */}
+      <div className="md:hidden space-y-2.5">
+        {currentItems.length > 0 ? (
+          currentItems.map((expense) => (
+            <div key={expense.id} className="ui-card p-3">
+              <div className="flex items-start justify-between gap-2 mb-2">
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-slate-900 m-0 truncate">{expense.nameOfAccount}</p>
+                  <p className="text-[10px] text-slate-400 m-0">
+                    {formatDate(expense.expenseCreatedAt)} · {formatTime(expense.expenseCreatedAt)}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleView(expense)}
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-sky-200 bg-sky-50 text-sky-700"
+                  >
+                    <FaEye className="w-3 h-3" />
+                  </button>
+                  <EditComponent router={router} route="/account/edit" id={expense.id} />
+                  <DeleteComponent confirmDelete={confirmDelete} transaction={expense} />
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-1.5 text-center rounded-xl bg-slate-50 border border-slate-100 p-2">
+                <div>
+                  <p className="text-[9px] uppercase text-slate-400 m-0">Received</p>
+                  <p className="text-[11px] font-bold text-emerald-700 m-0">₹{formatINR(expense.received)}</p>
+                </div>
+                <div>
+                  <p className="text-[9px] uppercase text-slate-400 m-0">Used</p>
+                  <p className="text-[11px] font-bold text-rose-700 m-0">₹{formatINR(expense.used)}</p>
+                </div>
+                <div>
+                  <p className="text-[9px] uppercase text-slate-400 m-0">Left</p>
+                  <p className="text-[11px] font-bold text-indigo-700 m-0">₹{formatINR(expense.remaining)}</p>
+                </div>
+              </div>
+            </div>
+          ))
+        ) : (
+          <div className="ui-card py-10 text-center text-xs text-slate-400">
+            No cash management accounts found.
+          </div>
+        )}
+      </div>
+
+      {/* Desktop Table Card */}
+      <div className="hidden md:block ui-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>

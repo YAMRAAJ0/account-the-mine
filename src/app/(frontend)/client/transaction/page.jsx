@@ -433,106 +433,227 @@ const ViewClientTransaction = () => {
 
   return (
     <div className="ui-page page-enter">
-      <Container fluid className="mb-5">
-      <Row className="align-items-center mb-4 text-center text-md-start">
-  {/* Title */}
-  <Col xs={12} md={4} className="mb-3 mb-md-0">
-    <h4 className="fw-bold d-flex justify-content-center justify-content-md-start align-items-center mb-0">
-      <FaClipboard className="me-2" />
-      Client Transactions
-    </h4>
-    <small className="text-muted">{totalDocs} total (batch {serverPage}, 100/request)</small>
-  </Col>
+      {/* Modern Header */}
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl bg-indigo-600 text-white shadow-sm">
+            <FaClipboard className="w-4 h-4 sm:w-5 sm:h-5" />
+          </div>
+          <div>
+            <h1 className="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 m-0">
+              Client Transactions
+            </h1>
+            <p className="text-[11px] sm:text-xs text-slate-500 m-0">
+              {totalDocs} total · batch {serverPage}
+            </p>
+          </div>
+        </div>
 
+        <div className="grid grid-cols-2 md:flex items-center gap-2">
+          <AddComponent title="Add Transaction" router={router} route="/client/transaction/add" />
+          <AddComponent title="View Voucher" router={router} route="/client/transaction/voucher" />
+        </div>
+      </div>
 
+      {error && <Alert variant="danger" className="text-center fw-semibold mb-3">{error}</Alert>}
 
-  {/* Add Vendor Button */}
-  <Col xs={12} md={4}>
-    <AddComponent title="Add Client Transaction" router={router} route="/client/transaction/add" />
-  </Col>
-<div className="py-1 md:hidden"></div>
-  <Col xs={12} md={4}>
-    <AddComponent title="View Voucher" router={router} route="/client/transaction/voucher" />
-  </Col>
-</Row>
-
-        {error && <Alert variant="danger" className="text-center fw-semibold">{error}</Alert>}
-        <Form className="mb-4">
-          <Row className="gy-3">
-            <Col xs={12} md={4}>
-              <Form.Label>Client Name</Form.Label>
-              <InputGroup>
-                <Form.Control type="text" value={searchName} onChange={handleSearch} placeholder="Search by client name..." />
-                <InputGroup.Text><FaSearch /></InputGroup.Text>
-              </InputGroup>
-            </Col>
-            <Col xs={6} md={4}>
-              <Form.Label>Start Date</Form.Label>
+      {/* Filter Bar */}
+      <div className="ui-card p-3 sm:p-4 mb-4">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 sm:gap-3">
+          <div className="md:col-span-6">
+            <label className="block text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
+              Client Name
+            </label>
+            <div className="ui-search">
+              <FaSearch className="text-slate-400 shrink-0 text-xs" />
+              <input
+                type="text"
+                value={searchName}
+                onChange={handleSearch}
+                placeholder="Search client name..."
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-2 md:col-span-6">
+            <div>
+              <label className="block text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
+                Start Date
+              </label>
               <Form.Control type="date" value={startDate} onChange={handleStartDateChange} />
-            </Col>
-            <Col xs={6} md={4}>
-              <Form.Label>End Date</Form.Label>
+            </div>
+            <div>
+              <label className="block text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
+                End Date
+              </label>
               <Form.Control type="date" value={endDate} onChange={handleEndDateChange} />
-            </Col>
-          </Row>
-        </Form>
-        <div className="table-responsive">
-          <Table className="table-bordered table-hover text-center align-middle">
-            <thead className="table-dark">
-              <tr>
-                <th>S.No</th><th>Client Name</th><th>Created At</th><th>Total Amount</th>
-                <th>Received Amount</th><th>Remaining Amount</th>
-                <th>Payment Status</th><th>Actions</th>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Card List */}
+      <div className="md:hidden space-y-2.5 mb-3">
+        {currentTransactions.length > 0 ? (
+          currentTransactions.map((txn, index) => {
+            const total = Number(txn.totalAmount) || 0;
+            const paid = Number(txn.totalAmountclient) || 0;
+            const due = txn.remainingAmount !== undefined && txn.remainingAmount !== null
+              ? Number(txn.remainingAmount)
+              : total - paid;
+            const isPending = txn.paymentstatus === "pending";
+            return (
+              <div key={txn.id} className="ui-card p-3">
+                <div className="flex items-start justify-between gap-2 mb-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-slate-900 m-0 truncate">
+                      {(currentPage - 1) * itemsPerPage + index + 1}. {txn.clientName?.clientName || "N/A"}
+                    </p>
+                    <p className="text-[10px] text-slate-400 m-0">
+                      {formatDate(txn.clientCreatedAt)} · {formatTime(txn.clientCreatedAt)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => togglePaymentStatus(txn.id)}
+                    disabled={paymentStatusLoadingId === txn.id}
+                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide shrink-0 border transition ${
+                      isPending
+                        ? "bg-rose-50 text-rose-700 border-rose-200"
+                        : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                    }`}
+                  >
+                    {paymentStatusLoadingId === txn.id ? "..." : txn.paymentstatus}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1.5 text-center rounded-xl bg-slate-50 border border-slate-100 p-2 mb-2">
+                  <div>
+                    <p className="text-[9px] uppercase text-slate-400 m-0">Total</p>
+                    <p className="text-[11px] font-bold text-slate-800 m-0">₹{total.toFixed(0)}</p>
+                  </div>
+                  <div>
+                    <p className="text-[9px] uppercase text-slate-400 m-0">Paid</p>
+                    <p className="text-[11px] font-bold text-emerald-700 m-0">₹{paid.toFixed(0)}</p>
+                  </div>
+                  <div>
+                    <p className="text-[9px] uppercase text-slate-400 m-0">Due</p>
+                    <p className="text-[11px] font-bold text-indigo-700 m-0">₹{due.toFixed(0)}</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-1.5">
+                  <EditComponent router={router} route="/client/transaction/edit" id={txn.id} />
+                  <button
+                    type="button"
+                    onClick={() => { setSelectedTransaction(txn); setShowModal(true); }}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-600 hover:text-white transition"
+                    title="View"
+                  >
+                    <FaEye className="w-3.5 h-3.5" />
+                  </button>
+                  <DeleteComponent confirmDelete={confirmDelete} transaction={txn} />
+                </div>
+              </div>
+            );
+          })
+        ) : (
+          <div className="ui-card py-10 text-center text-xs text-slate-400">
+            No client transactions found.
+          </div>
+        )}
+      </div>
+
+      {/* Desktop Modern Table */}
+      <div className="hidden md:block ui-card overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <th className="px-4 py-3.5 text-center">#</th>
+                <th className="px-4 py-3.5">Client Name</th>
+                <th className="px-4 py-3.5">Created</th>
+                <th className="px-4 py-3.5 text-right">Total</th>
+                <th className="px-4 py-3.5 text-right">Received</th>
+                <th className="px-4 py-3.5 text-right">Remaining</th>
+                <th className="px-4 py-3.5 text-center">Status</th>
+                <th className="px-4 py-3.5 text-center">Actions</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-slate-100 text-sm">
               {currentTransactions.length > 0 ? (
-                currentTransactions.map((txn, index) => (
-                  <tr key={txn.id}>
-                    <td>{(currentPage - 1) * itemsPerPage + index + 1}</td>
-                    <td>{txn.clientName?.clientName || "N/A"}</td>
-                    <td>{formatDate(txn.clientCreatedAt)}<br /><small><span className="fw-semibold">{formatTime(txn.clientCreatedAt)}</span></small></td>
-                    <td>
-                       <div className="flex items-center justify-center gap-1">
-                                        <FaRupeeSign />
-                                        {txn.totalAmount?.toFixed(2) || "0.00"}
-                                      </div>
-                    </td>           
-                    <td>
-                       <div className="flex items-center justify-center gap-1">
-                                        <FaRupeeSign />
-                                        {txn.totalAmountclient?.toFixed(2) || "0.00"}
-                                      </div>
-                    </td>
-                    <td>
-                       <div className="flex items-center justify-center gap-1">
-                                        <FaRupeeSign />
-                                        {(txn.remainingAmount || (txn.totalAmount - txn.totalAmountclient)).toFixed(2)}
-                                      </div>
-                    </td>
-                    <td>
-                      <Button variant={txn.paymentstatus === "pending" ? "danger" : "success"} onClick={() => togglePaymentStatus(txn.id)}
-                        className="rounded-pill text-capitalize fw-bold fs-6" disabled={paymentStatusLoadingId === txn.id}>
-                        {paymentStatusLoadingId === txn.id ? <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" className="me-1" /> : txn.paymentstatus}
-                      </Button>
-                    </td>
-                    <td>
-                    <div className="d-flex justify-content-center gap-2">
-                      <EditComponent router={router} route="/client/transaction/edit" id={txn.id} />
-                        <Button variant="info" onClick={() => { setSelectedTransaction(txn); setShowModal(true); }}><FaEye /></Button>
+                currentTransactions.map((txn, index) => {
+                  const total = Number(txn.totalAmount) || 0;
+                  const paid = Number(txn.totalAmountclient) || 0;
+                  const due = txn.remainingAmount !== undefined && txn.remainingAmount !== null
+                    ? Number(txn.remainingAmount)
+                    : total - paid;
+                  const isPending = txn.paymentstatus === "pending";
+                  return (
+                    <tr key={txn.id} className="hover:bg-slate-50/80 transition-colors">
+                      <td className="px-4 py-3.5 text-center text-slate-400 font-medium">
+                        {(currentPage - 1) * itemsPerPage + index + 1}
+                      </td>
+                      <td className="px-4 py-3.5 font-semibold text-slate-900">
+                        {txn.clientName?.clientName || "N/A"}
+                      </td>
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        <span className="text-slate-700 font-medium">{formatDate(txn.clientCreatedAt)}</span>
+                        <span className="block text-xs text-slate-400">{formatTime(txn.clientCreatedAt)}</span>
+                      </td>
+                      <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                        <span className="ui-pill bg-slate-100 text-slate-800">₹{total.toFixed(2)}</span>
+                      </td>
+                      <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                        <span className="ui-pill bg-emerald-50 text-emerald-700">₹{paid.toFixed(2)}</span>
+                      </td>
+                      <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                        <span className="ui-pill bg-indigo-50 text-indigo-700">₹{due.toFixed(2)}</span>
+                      </td>
+                      <td className="px-4 py-3.5 text-center">
+                        <button
+                          type="button"
+                          onClick={() => togglePaymentStatus(txn.id)}
+                          disabled={paymentStatusLoadingId === txn.id}
+                          className={`rounded-full px-3 py-1 text-xs font-bold capitalize border transition ${
+                            isPending
+                              ? "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-600 hover:text-white"
+                              : "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-600 hover:text-white"
+                          }`}
+                        >
+                          {paymentStatusLoadingId === txn.id ? "..." : txn.paymentstatus}
+                        </button>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <div className="flex items-center justify-center gap-1.5">
+                          <EditComponent router={router} route="/client/transaction/edit" id={txn.id} />
+                          <button
+                            type="button"
+                            onClick={() => { setSelectedTransaction(txn); setShowModal(true); }}
+                            title="View Details"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-600 hover:text-white transition"
+                          >
+                            <FaEye className="w-3.5 h-3.5" />
+                          </button>
                           <DeleteComponent confirmDelete={confirmDelete} transaction={txn} />
-
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               ) : (
-                <tr><td colSpan={8} className="fw-semibold text-secondary">No client transactions found.</td></tr>
+                <tr>
+                  <td colSpan={8} className="px-4 py-12 text-center text-slate-400">
+                    No client transactions found.
+                  </td>
+                </tr>
               )}
             </tbody>
-          </Table>
+          </table>
         </div>
-        {renderPagination()}
+      </div>
+
+      {renderPagination()}
+      <Container fluid className="px-0">
         <Modal show={showModal} onHide={() => setShowModal(false)} size="lg" centered scrollable>
           <Modal.Header closeButton className="bg-light border-bottom">
             <Modal.Title className="d-flex align-items-center gap-2">

@@ -294,6 +294,145 @@ html {
   white-space: nowrap;
 }
 
+/* Mobile-first compact typography, cards, and tables */
+@media (max-width: 640px) {
+  html {
+    font-size: 14px;
+  }
+
+  .app-main {
+    padding-top: 4rem;
+    padding-bottom: 5rem;
+  }
+
+  .ui-page {
+    padding: 0.85rem 0.7rem;
+  }
+
+  .ui-stat-card {
+    padding: 0.65rem 0.7rem;
+    border-radius: 0.75rem;
+  }
+
+  .ui-search {
+    padding: 0.42rem 0.7rem;
+    border-radius: 0.6rem;
+  }
+
+  .ui-search input {
+    font-size: 0.85rem;
+  }
+
+  .ui-pill {
+    padding: 0.18rem 0.45rem;
+    font-size: 0.68rem;
+  }
+
+  .ui-card {
+    border-radius: 0.875rem;
+  }
+
+  .table thead th {
+    font-size: 0.65rem;
+    padding: 0.55rem 0.45rem !important;
+  }
+
+  .table tbody td {
+    font-size: 0.75rem;
+    padding: 0.55rem 0.45rem !important;
+  }
+
+  .form-control,
+  .form-select {
+    font-size: 0.85rem;
+    padding: 0.42rem 0.65rem;
+  }
+
+  .form-label {
+    font-size: 0.75rem;
+    margin-bottom: 0.25rem;
+  }
+
+  /* Compact spacing for all add/edit Bootstrap forms on small phones */
+  .container,
+  .container-fluid {
+    padding-left: 0.65rem !important;
+    padding-right: 0.65rem !important;
+  }
+
+  .py-5 {
+    padding-top: 0.85rem !important;
+    padding-bottom: 1rem !important;
+  }
+
+  .py-4 {
+    padding-top: 0.75rem !important;
+    padding-bottom: 0.85rem !important;
+  }
+
+  .p-4,
+  .p-5 {
+    padding: 0.9rem !important;
+  }
+
+  .card-body {
+    padding: 0.8rem !important;
+  }
+
+  .min-vh-100 {
+    min-height: auto !important;
+  }
+
+  /* Prevent deeply nested sub-expense cards from squeezing on 337px phones */
+  .ms-3,
+  .ms-4 {
+    margin-left: 0.5rem !important;
+  }
+
+  .ps-3 {
+    padding-left: 0.5rem !important;
+  }
+
+  h3 {
+    font-size: 1.15rem !important;
+  }
+
+  h4 {
+    font-size: 1.05rem !important;
+  }
+
+  h5 {
+    font-size: 0.95rem !important;
+  }
+
+  h6 {
+    font-size: 0.85rem !important;
+  }
+
+  .btn {
+    font-size: 0.8rem;
+    padding: 0.42rem 0.75rem;
+  }
+
+  .btn-sm {
+    font-size: 0.72rem;
+    padding: 0.28rem 0.55rem;
+  }
+
+  .modal-dialog {
+    margin: 0.5rem !important;
+  }
+
+  .modal-body {
+    padding: 0.85rem !important;
+  }
+
+  .input-group-text {
+    padding: 0.35rem 0.55rem;
+    font-size: 0.82rem;
+  }
+}
+
 @media (max-width: 768px) {
   .scale-container {
     transform: scale(0.33);

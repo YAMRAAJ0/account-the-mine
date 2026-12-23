@@ -187,20 +187,25 @@ const ViewClientAccount = () => {
   return (
     <div className="ui-page page-enter">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-sm">
-            <FaUsers className="w-5 h-5" />
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
+        <div className="flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl bg-indigo-600 text-white shadow-sm">
+              <FaUsers className="w-4 h-4 sm:w-5 sm:h-5" />
+            </div>
+            <div className="min-w-0">
+              <h1 className="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 m-0 truncate">Client Accounts</h1>
+              <p className="text-[11px] sm:text-xs text-slate-500 m-0">{totalDocs} clients</p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-xl font-extrabold tracking-tight text-slate-900 m-0">Client Accounts</h1>
-            <p className="text-xs text-slate-500 m-0">{totalDocs} registered clients (batch {serverPage}, 100/request)</p>
+          <div className="md:hidden shrink-0">
+            <AddComponent router={router} route="/client/account/add" title="Add" />
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
-          <div className="ui-search w-full sm:w-72">
-            <FaSearch className="text-slate-400 shrink-0" />
+        <div className="flex items-center gap-2.5 w-full md:w-auto">
+          <div className="ui-search w-full md:w-72">
+            <FaSearch className="text-slate-400 shrink-0 text-xs" />
             <input
               type="text"
               placeholder="Search name, mobile, license..."
@@ -208,7 +213,9 @@ const ViewClientAccount = () => {
               onChange={handleSearch}
             />
           </div>
-          <AddComponent router={router} route="/client/account/add" title="Add Client" />
+          <div className="hidden md:block">
+            <AddComponent router={router} route="/client/account/add" title="Add Client" />
+          </div>
         </div>
       </div>
 

@@ -263,35 +263,38 @@ const AccessControlPage = () => {
   return (
     <div className="ui-page page-enter">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-900 text-amber-400 shadow-sm">
-            <FaUserShield className="w-5 h-5" />
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl bg-slate-900 text-amber-400 shadow-sm">
+              <FaUserShield className="w-4 h-4 sm:w-5 sm:h-5" />
+            </div>
+            <div className="min-w-0">
+              <h1 className="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 m-0 truncate">
+                Access Control
+              </h1>
+              <p className="text-[11px] sm:text-xs text-slate-500 m-0 truncate">
+                Users, roles &amp; permissions
+              </p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-xl font-extrabold tracking-tight text-slate-900 m-0">
-              Access &amp; Account Control
-            </h1>
-            <p className="text-xs text-slate-500 m-0">
-              Manage user accounts, assign roles, and control live API permissions
-            </p>
-          </div>
-        </div>
 
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-slate-800 hover:-translate-y-0.5 transition-all duration-150"
-        >
-          <FaUserPlus className="text-amber-400" />
-          Create User
-        </button>
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 sm:px-4 sm:py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-slate-800 transition"
+          >
+            <FaUserPlus className="text-amber-400 w-3.5 h-3.5" />
+            <span className="sm:hidden">Add</span>
+            <span className="hidden sm:inline">Create User</span>
+          </button>
+        </div>
       </div>
 
       {/* Toast */}
       {toast && (
         <div
-          className={`mb-5 rounded-2xl border px-4 py-3 text-sm font-semibold ${
+          className={`mb-3.5 rounded-xl border px-3 py-2 text-xs sm:text-sm font-semibold ${
             toast.type === 'success'
               ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
               : 'border-red-200 bg-red-50 text-red-700'
@@ -301,56 +304,57 @@ const AccessControlPage = () => {
         </div>
       )}
 
-      {/* Role Summary Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">
+      {/* Role Summary Cards (single compact 5-col bar on mobile!) */}
+      <div className="grid grid-cols-5 gap-1.5 sm:gap-3 mb-4">
         {[
-          { label: 'Total Users', value: roleCounts.total, color: 'text-slate-900' },
-          { label: 'Admins', value: roleCounts.admin, color: 'text-amber-600' },
-          { label: 'Managers', value: roleCounts.manager, color: 'text-indigo-600' },
-          { label: 'Staff', value: roleCounts.staff, color: 'text-emerald-600' },
-          { label: 'Guests', value: roleCounts.guest, color: 'text-slate-600' },
+          { label: 'Total', full: 'Total Users', value: roleCounts.total, color: 'text-slate-900' },
+          { label: 'Admin', full: 'Admins', value: roleCounts.admin, color: 'text-amber-600' },
+          { label: 'Mgr', full: 'Managers', value: roleCounts.manager, color: 'text-indigo-600' },
+          { label: 'Staff', full: 'Staff', value: roleCounts.staff, color: 'text-emerald-600' },
+          { label: 'Guest', full: 'Guests', value: roleCounts.guest, color: 'text-slate-600' },
         ].map((stat) => (
-          <div key={stat.label} className="ui-stat-card py-3 px-4">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 m-0">
-              {stat.label}
+          <div key={stat.label} className="ui-stat-card py-2 px-1.5 sm:py-3 sm:px-4 text-center sm:text-left">
+            <p className="text-[9px] sm:text-[11px] font-semibold uppercase tracking-wide text-slate-400 m-0 truncate">
+              <span className="sm:hidden">{stat.label}</span>
+              <span className="hidden sm:inline">{stat.full}</span>
             </p>
-            <p className={`text-2xl font-extrabold mt-0.5 mb-0 ${stat.color}`}>{stat.value}</p>
+            <p className={`text-base sm:text-2xl font-extrabold mt-0.5 mb-0 ${stat.color}`}>{stat.value}</p>
           </div>
         ))}
       </div>
 
       {/* Tabs */}
-      <div className="inline-flex rounded-2xl bg-slate-200/70 p-1 mb-5">
+      <div className="grid grid-cols-2 sm:inline-flex rounded-xl sm:rounded-2xl bg-slate-200/70 p-1 mb-4">
         <button
           type="button"
           onClick={() => setActiveTab('users')}
-          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+          className={`inline-flex items-center justify-center gap-1.5 rounded-lg sm:rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold transition ${
             activeTab === 'users'
               ? 'bg-white text-slate-900 shadow-sm'
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          <FaUsers /> User Accounts
+          <FaUsers className="w-3.5 h-3.5" /> Users
         </button>
         <button
           type="button"
           onClick={() => setActiveTab('permissions')}
-          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+          className={`inline-flex items-center justify-center gap-1.5 rounded-lg sm:rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold transition ${
             activeTab === 'permissions'
               ? 'bg-white text-slate-900 shadow-sm'
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          <FaShieldAlt /> Role Permissions
+          <FaShieldAlt className="w-3.5 h-3.5" /> Permissions
         </button>
       </div>
 
       {/* TAB 1: USERS */}
       {activeTab === 'users' && (
         <>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3.5">
             <div className="ui-search w-full sm:w-80">
-              <FaSearch className="text-slate-400 shrink-0" />
+              <FaSearch className="text-slate-400 shrink-0 text-xs" />
               <input
                 type="text"
                 placeholder="Search by email or role..."
@@ -359,13 +363,13 @@ const AccessControlPage = () => {
               />
             </div>
 
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex gap-1.5 overflow-x-auto pb-0.5">
               {['all', ...ROLE_OPTIONS].map((r) => (
                 <button
                   key={r}
                   type="button"
                   onClick={() => setRoleFilter(r)}
-                  className={`rounded-full px-3 py-1.5 text-xs font-semibold capitalize transition ${
+                  className={`shrink-0 rounded-full px-3 py-1 text-[11px] sm:text-xs font-semibold capitalize transition ${
                     roleFilter === r
                       ? 'bg-slate-900 text-white'
                       : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
@@ -377,7 +381,66 @@ const AccessControlPage = () => {
             </div>
           </div>
 
-          <div className="ui-card overflow-hidden">
+          {/* Mobile User Cards */}
+          <div className="md:hidden space-y-2.5">
+            {filteredUsers.length > 0 ? (
+              filteredUsers.map((user) => {
+                const isSelf = user.id === currentUser?.id;
+                const initial = (user.email?.[0] || 'U').toUpperCase();
+                return (
+                  <div key={user.id} className="ui-card p-3 flex items-center justify-between gap-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-bold text-amber-400">
+                        {initial}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-slate-900 m-0 truncate">
+                          {user.email}
+                        </p>
+                        <div className="flex items-center gap-1.5 mt-1">
+                          <span className={`ui-pill border capitalize ${ROLE_BADGES[user.role] || ROLE_BADGES.guest}`}>
+                            {user.role}
+                          </span>
+                          {isSelf && (
+                            <span className="rounded-full bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-700">
+                              You
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(user)}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-700"
+                        title="Edit"
+                      >
+                        <FaEdit className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isSelf}
+                        onClick={() => setUserToDelete(user)}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 disabled:opacity-35"
+                        title="Delete"
+                      >
+                        <FaTrash className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
+              <div className="ui-card py-10 text-center text-xs text-slate-400">
+                No users match your filter.
+              </div>
+            )}
+          </div>
+
+          {/* Desktop User Table */}
+          <div className="hidden md:block ui-card overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
@@ -464,14 +527,14 @@ const AccessControlPage = () => {
       {/* TAB 2: ROLE PERMISSIONS */}
       {activeTab === 'permissions' && (
         <div className="ui-card overflow-hidden">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 border-b border-slate-100">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3.5 sm:p-5 border-b border-slate-100">
+            <div className="grid grid-cols-3 sm:flex items-center gap-1.5 sm:gap-2">
               {EDITABLE_ROLES.map((r) => (
                 <button
                   key={r}
                   type="button"
                   onClick={() => setSelectedRole(r)}
-                  className={`rounded-xl px-4 py-2 text-xs font-bold uppercase tracking-wider transition ${
+                  className={`rounded-xl px-3 py-2 text-[11px] sm:text-xs font-bold uppercase tracking-wider transition ${
                     selectedRole === r
                       ? 'bg-slate-900 text-amber-400 shadow-sm'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -480,7 +543,7 @@ const AccessControlPage = () => {
                   {r}
                 </button>
               ))}
-              <span className="ml-2 text-xs text-slate-400 inline-flex items-center gap-1">
+              <span className="hidden sm:inline-flex ml-2 text-xs text-slate-400 items-center gap-1">
                 <FaLock className="text-[10px]" /> Admin always has full access
               </span>
             </div>
@@ -489,14 +552,55 @@ const AccessControlPage = () => {
               type="button"
               onClick={handleSavePermissions}
               disabled={savingPerms}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60 transition"
+              className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60 transition"
             >
               <FaSave />
               {savingPerms ? 'Saving...' : `Save ${selectedRole} Rules`}
             </button>
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Mobile Permissions Card List */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {collections.map((col) => {
+              const colPerms = activePerms[col.key] || {
+                read: false,
+                create: false,
+                update: false,
+                delete: false,
+              };
+              return (
+                <div key={col.key} className="p-3">
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <p className="text-xs font-bold text-slate-900 m-0">{col.label}</p>
+                    <span className="text-[10px] text-slate-400 font-mono">/api/{col.key}</span>
+                  </div>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {ACTIONS.map((act) => (
+                      <label
+                        key={act}
+                        className={`flex flex-col items-center justify-center gap-1 rounded-lg border py-1.5 px-1 text-[10px] font-semibold capitalize cursor-pointer transition ${
+                          colPerms[act]
+                            ? 'bg-indigo-50 border-indigo-200 text-indigo-700'
+                            : 'bg-slate-50 border-slate-200 text-slate-500'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={Boolean(colPerms[act])}
+                          onChange={() => togglePermission(col.key, act)}
+                          className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                        />
+                        {act}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop Permissions Matrix */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
