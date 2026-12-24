@@ -3,6 +3,7 @@ import {
   createDoc,
   deleteDocById,
   findDocById,
+  invalidateCollectionCache,
   requireAuth,
   updateDocById,
 } from '@/lib/collections'
@@ -32,6 +33,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as Record<string, unknown>
     const result = await createDoc('client-transaction', body)
+    invalidateCollectionCache('client-transaction')
     const { ip } = extractRequestMeta(request)
     after(async () => {
       await sendCrudAuditEmail({
@@ -63,6 +65,7 @@ export async function DELETE(
     if (!result) {
       return NextResponse.json({ error: 'Client Transaction not found' }, { status: 404 })
     }
+    invalidateCollectionCache('client-transaction')
     const { ip } = extractRequestMeta(request)
     after(async () => {
       await sendCrudAuditEmail({
@@ -96,6 +99,7 @@ export async function PATCH(
     if (!updated) {
       return NextResponse.json({ error: 'Client Transaction not found' }, { status: 404 })
     }
+    invalidateCollectionCache('client-transaction')
     const { ip } = extractRequestMeta(request)
     after(async () => {
       await sendCrudAuditEmail({

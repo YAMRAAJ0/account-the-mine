@@ -1,5 +1,5 @@
 import { after, NextResponse } from 'next/server'
-import { createDoc, findDocs, requireAuth } from '@/lib/collections'
+import { createDoc, findDocs, invalidateCollectionCache, requireAuth } from '@/lib/collections'
 import { extractRequestMeta, sendCrudAuditEmail } from '@/lib/email'
 
 export async function POST(req) {
@@ -41,6 +41,7 @@ export async function POST(req) {
       tehsil,
       near_village,
     })
+    invalidateCollectionCache('client-accounts')
 
     const { ip } = extractRequestMeta(req)
     after(async () => {

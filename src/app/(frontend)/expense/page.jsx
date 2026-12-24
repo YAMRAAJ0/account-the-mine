@@ -1,8 +1,7 @@
 'use client';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faClipboard } from '@fortawesome/free-solid-svg-icons';
+import { FaClipboard } from 'react-icons/fa';
 import ExpenseDetails from './components/ExpenseDetails';
 import Header from './components/Header';
 import { renderPagination } from './components/RenderPagination';
@@ -121,7 +120,7 @@ const ViewExpense = () => {
   if (userRole !== 'admin') {
     return (
       <div className="text-center mt-10 p-4 bg-red-100 text-red-700 rounded-lg max-w-lg mx-auto">
-        <FontAwesomeIcon icon={faClipboard} className="mr-2" />
+        <FaClipboard className="inline-block mr-2" />
         {error}
       </div>
     );

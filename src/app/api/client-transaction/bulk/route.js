@@ -1,5 +1,5 @@
 import { after, NextResponse } from 'next/server'
-import { createDoc, requireAuth } from '@/lib/collections'
+import { createDoc, invalidateCollectionCache, requireAuth } from '@/lib/collections'
 import { extractRequestMeta, sendCrudAuditEmail } from '@/lib/email'
 
 export async function POST(request) {
@@ -30,6 +30,7 @@ export async function POST(request) {
     }
 
     if (inserted.length > 0) {
+      invalidateCollectionCache('client-transaction')
       const { ip } = extractRequestMeta(request)
       after(async () => {
         await sendCrudAuditEmail({

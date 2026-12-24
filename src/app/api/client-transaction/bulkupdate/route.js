@@ -1,5 +1,5 @@
 import { after, NextResponse } from 'next/server'
-import { findDocs, requireAuth, updateDocById } from '@/lib/collections'
+import { findDocs, invalidateCollectionCache, requireAuth, updateDocById } from '@/lib/collections'
 import { extractRequestMeta, sendCrudAuditEmail } from '@/lib/email'
 
 export async function POST(req) {
@@ -39,6 +39,7 @@ export async function POST(req) {
     }
 
     if (updated.length > 0) {
+      invalidateCollectionCache('client-transaction')
       const { ip } = extractRequestMeta(req)
       after(async () => {
         await sendCrudAuditEmail({

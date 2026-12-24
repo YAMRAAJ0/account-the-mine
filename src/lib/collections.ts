@@ -456,19 +456,21 @@ async function populateRelations(
   }
 
   const lookupByTable = new Map<string, Map<string, Record<string, unknown>>>()
-  for (const [table, idSet] of byTable.entries()) {
-    if (idSet.size === 0) continue
-    const ids = Array.from(idSet)
-    const res = await query<Record<string, unknown>>(
-      `SELECT * FROM ${table} WHERE id = ANY($1::text[])`,
-      [ids],
-    )
-    const map = new Map<string, Record<string, unknown>>()
-    for (const row of res.rows) {
-      map.set(String(row.id), row)
-    }
-    lookupByTable.set(table, map)
-  }
+  const entries = Array.from(byTable.entries()).filter(([, idSet]) => idSet.size > 0)
+  await Promise.all(
+    entries.map(async ([table, idSet]) => {
+      const ids = Array.from(idSet)
+      const res = await query<Record<string, unknown>>(
+        `SELECT * FROM ${table} WHERE id = ANY($1::text[])`,
+        [ids],
+      )
+      const map = new Map<string, Record<string, unknown>>()
+      for (const row of res.rows) {
+        map.set(String(row.id), row)
+      }
+      lookupByTable.set(table, map)
+    }),
+  )
 
   return docs.map((doc) => {
     const copy = { ...doc }
@@ -776,6 +778,30 @@ async function notifyPartyForMutation(
   }
 }
 
+const COLLECTION_CACHE_TTL_MS = 20_000
+const globalCache = globalThis as unknown as {
+  __collectionReadCache?: Map<string, { data: unknown; expiresAt: number }>
+}
+
+function getReadCache() {
+  if (!globalCache.__collectionReadCache) {
+    globalCache.__collectionReadCache = new Map()
+  }
+  return globalCache.__collectionReadCache
+}
+
+export function invalidateCollectionCache(slug: CollectionSlug) {
+  const cache = getReadCache()
+  const prefixes = [`${slug}:`]
+  if (slug === 'client-accounts') prefixes.push('client-transaction:')
+  if (slug === 'vendor') prefixes.push('vendor-transaction:')
+  for (const key of cache.keys()) {
+    if (prefixes.some((p) => key.startsWith(p))) {
+      cache.delete(key)
+    }
+  }
+}
+
 export function createCollectionHandlers(slug: CollectionSlug) {
   return {
     async GET(req: NextRequest) {
@@ -783,9 +809,25 @@ export function createCollectionHandlers(slug: CollectionSlug) {
       if ('response' in auth) return auth.response
 
       try {
+        const cacheKey = `${slug}:${req.nextUrl.searchParams.toString()}`
+        const cache = getReadCache()
+        const cached = cache.get(cacheKey)
+        if (cached && cached.expiresAt > Date.now()) {
+          return NextResponse.json(cached.data, {
+            headers: { 'X-Cache': 'HIT' },
+          })
+        }
+
         const params = parseQueryParams(req.nextUrl.searchParams)
         const result = await findDocs(slug, params)
-        return NextResponse.json(result)
+        cache.set(cacheKey, { data: result, expiresAt: Date.now() + COLLECTION_CACHE_TTL_MS })
+        if (cache.size > 200) {
+          const oldest = cache.keys().next().value
+          if (oldest) cache.delete(oldest)
+        }
+        return NextResponse.json(result, {
+          headers: { 'X-Cache': 'MISS' },
+        })
       } catch (err) {
         console.error(`GET /api/${slug} failed:`, err)
         return NextResponse.json(
@@ -814,6 +856,7 @@ export function createCollectionHandlers(slug: CollectionSlug) {
         const depthRaw = req.nextUrl.searchParams.get('depth')
         const depth = depthRaw !== null ? Math.max(0, parseInt(depthRaw, 10) || 0) : 1
         const doc = await createDoc(slug, body, depth)
+        invalidateCollectionCache(slug)
         const { ip } = extractRequestMeta(req)
         after(async () => {
           await sendCrudAuditEmail({
@@ -858,6 +901,7 @@ export function createItemHandlers(slug: CollectionSlug) {
       if (!doc) {
         return NextResponse.json({ error: 'Not found' }, { status: 404 })
       }
+      invalidateCollectionCache(slug)
       const { ip } = extractRequestMeta(req)
       after(async () => {
         await sendCrudAuditEmail({
@@ -953,6 +997,7 @@ export function createItemHandlers(slug: CollectionSlug) {
         if (!doc) {
           return NextResponse.json({ error: 'Not found' }, { status: 404 })
         }
+        invalidateCollectionCache(slug)
         const { ip } = extractRequestMeta(req)
         after(async () => {
           await sendCrudAuditEmail({

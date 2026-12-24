@@ -3,6 +3,7 @@ import {
   createDoc,
   deleteDocById,
   findDocById,
+  invalidateCollectionCache,
   requireAuth,
   updateDocById,
 } from '@/lib/collections'
@@ -32,6 +33,7 @@ export async function POST(request) {
   try {
     const body = await request.json()
     const result = await createDoc('expense', body)
+    invalidateCollectionCache('expense')
     const { ip } = extractRequestMeta(request)
     after(async () => {
       await sendCrudAuditEmail({
@@ -60,6 +62,7 @@ export async function DELETE(request, { params }) {
     if (!result) {
       return NextResponse.json({ error: 'Expense not found' }, { status: 404 })
     }
+    invalidateCollectionCache('expense')
     const { ip } = extractRequestMeta(request)
     after(async () => {
       await sendCrudAuditEmail({
@@ -90,6 +93,7 @@ export async function PATCH(request, { params }) {
     if (!updated) {
       return NextResponse.json({ error: 'Expense not found' }, { status: 404 })
     }
+    invalidateCollectionCache('expense')
     const { ip } = extractRequestMeta(request)
     after(async () => {
       await sendCrudAuditEmail({
