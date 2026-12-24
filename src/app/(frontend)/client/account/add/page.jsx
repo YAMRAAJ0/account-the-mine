@@ -3,7 +3,6 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Container, Row, Col, Form, Button, Alert } from 'react-bootstrap';
 import { FaXmark } from "react-icons/fa6";
-import locationData from '../../../India-state-city-subDistrict-village.json'; 
 
 const AddClientAccount = ({ isGuest = false }) => {
   const router = useRouter();
@@ -60,37 +59,47 @@ const AddClientAccount = ({ isGuest = false }) => {
       return;
     }
     if (name === 'state') {
-      const selected = locationData.find(s => s.state === value);
-      const distList = selected?.districts.map(d => d.district) || [];
-      setDistricts([...distList, 'Other']);
-      setTehsils([]); setVillages([]);
-      setFormData({ ...formData, state: value, district: '', tehsil: '', near_village: '' });
+      setDistricts([]);
+      setTehsils([]);
+      setVillages([]);
+      setFormData((prev) => ({ ...prev, state: value, district: '', tehsil: '', near_village: '' }));
       setIsOtherDistrict(false);
+      if (value) {
+        fetch(`/api/locations?state=${encodeURIComponent(value)}`)
+          .then((r) => r.json())
+          .then((d) => setDistricts([...(d.districts || []), 'Other']))
+          .catch(() => setDistricts(['Other']));
+      }
       return;
     }
     if (name === 'district') {
       if (value === 'Other') {
         setIsOtherDistrict(true);
-        setFormData({ ...formData, district: '', tehsil: '', near_village: '' });
+        setFormData((prev) => ({ ...prev, district: '', tehsil: '', near_village: '' }));
         setTehsils([]); setVillages([]);
       } else {
-        const stateData = locationData.find(s => s.state === formData.state);
-        const districtData = stateData?.districts.find(d => d.district === value);
-        const tehsilList = districtData?.subDistricts.map(t => t.subDistrict) || [];
-        setTehsils(tehsilList);
+        setTehsils([]);
         setVillages([]);
-        setFormData({ ...formData, district: value, tehsil: '', near_village: '' });
+        setFormData((prev) => ({ ...prev, district: value, tehsil: '', near_village: '' }));
         setIsOtherDistrict(false);
+        if (value && formData.state) {
+          fetch(`/api/locations?state=${encodeURIComponent(formData.state)}&district=${encodeURIComponent(value)}`)
+            .then((r) => r.json())
+            .then((d) => setTehsils(d.tehsils || []))
+            .catch(() => setTehsils([]));
+        }
       }
       return;
     }
     if (name === 'tehsil') {
-      const stateData = locationData.find(s => s.state === formData.state);
-      const districtData = stateData?.districts.find(d => d.district === formData.district);
-      const tehsilData = districtData?.subDistricts.find(t => t.subDistrict === value);
-      const villageList = tehsilData?.villages || [];
-      setVillages(villageList);
-      setFormData({ ...formData, tehsil: value, near_village: '' });
+      setVillages([]);
+      setFormData((prev) => ({ ...prev, tehsil: value, near_village: '' }));
+      if (value && formData.state && formData.district) {
+        fetch(`/api/locations?state=${encodeURIComponent(formData.state)}&district=${encodeURIComponent(formData.district)}&tehsil=${encodeURIComponent(value)}`)
+          .then((r) => r.json())
+          .then((d) => setVillages(d.villages || []))
+          .catch(() => setVillages([]));
+      }
       return;
     }
   };
@@ -182,8 +191,11 @@ const AddClientAccount = ({ isGuest = false }) => {
 
   // Initialize states when component mounts
   useEffect(() => {
-    setStates(locationData.map(item => item.state));
-    setIsLoaded(true);
+    fetch('/api/locations')
+      .then((r) => r.json())
+      .then((d) => setStates(d.states || []))
+      .catch(() => setStates([]))
+      .finally(() => setIsLoaded(true));
   }, []);
 
   // Handle loading state

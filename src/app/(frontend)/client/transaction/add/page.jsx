@@ -3,7 +3,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Select from 'react-select';
-import locationData from '../../../India-state-city-subDistrict-village.json';
 import { Container, Form, Button, Row, Col, Alert, Spinner } from 'react-bootstrap';
 import { TbTransactionRupee, TbPlus, TbTrashFilled } from 'react-icons/tb';
 import { FaSave, FaExclamationTriangle, FaUser, FaUndo, FaClock, FaPlus, FaTimes } from 'react-icons/fa';
@@ -80,10 +79,26 @@ const AddClientTransaction = () => {
   const [creatingClient, setCreatingClient] = useState(false);
   const [newClientError, setNewClientError] = useState('');
 
-  const allStates = useMemo(() => locationData.map((s) => s.state), []);
-  const modalDistricts = useMemo(() => {
-    const st = locationData.find((s) => s.state === newClient.state);
-    return st ? [...st.districts.map((d) => d.district), 'Other'] : [];
+  const [allStates, setAllStates] = useState([]);
+  const [modalDistricts, setModalDistricts] = useState([]);
+
+  useEffect(() => {
+    if (!showNewClientModal || allStates.length > 0) return;
+    fetch('/api/locations')
+      .then((r) => r.json())
+      .then((d) => setAllStates(d.states || []))
+      .catch(() => setAllStates([]));
+  }, [showNewClientModal, allStates.length]);
+
+  useEffect(() => {
+    if (!newClient.state) {
+      setModalDistricts([]);
+      return;
+    }
+    fetch(`/api/locations?state=${encodeURIComponent(newClient.state)}`)
+      .then((r) => r.json())
+      .then((d) => setModalDistricts([...(d.districts || []), 'Other']))
+      .catch(() => setModalDistricts(['Other']));
   }, [newClient.state]);
 
   useEffect(() => {

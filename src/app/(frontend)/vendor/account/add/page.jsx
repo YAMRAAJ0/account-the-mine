@@ -2,7 +2,6 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { FaXmark } from "react-icons/fa6";
-import locationData from '../../../India-state-city-subDistrict-village.json';
 
 const AddVendorAccount = () => {
   const router = useRouter();
@@ -46,7 +45,10 @@ const AddVendorAccount = () => {
         console.error('Invalid user data:', err);
       }
     }
-    setStates(locationData.map(item => item.state));
+    fetch('/api/locations')
+      .then((r) => r.json())
+      .then((d) => setStates(d.states || []))
+      .catch(() => setStates([]));
   }, []);
 
   const handleChange = (e) => {
@@ -63,12 +65,16 @@ const AddVendorAccount = () => {
     }
   
     if (name === 'state') {
-      const selected = locationData.find(s => s.state === value);
-      const distList = selected?.districts.map(d => d.district) || [];
-      setDistricts([...distList, 'Other']);
+      setDistricts([]);
       setTehsils([]);
       setFormData(prev => ({ ...prev, state: value, district: '' }));
       setIsOtherDistrict(false);
+      if (value) {
+        fetch(`/api/locations?state=${encodeURIComponent(value)}`)
+          .then((r) => r.json())
+          .then((d) => setDistricts([...(d.districts || []), 'Other']))
+          .catch(() => setDistricts(['Other']));
+      }
       return;
     }
   
@@ -78,12 +84,15 @@ const AddVendorAccount = () => {
         setFormData(prev => ({ ...prev, district: value }));
         setTehsils([]);
       } else {
-        const stateData = locationData.find(s => s.state === formData.state);
-        const districtData = stateData?.districts.find(d => d.district === value);
-        const tehsilList = districtData?.subDistricts.map(t => t.subDistrict) || [];
-        setTehsils(tehsilList);
+        setTehsils([]);
         setFormData(prev => ({ ...prev, district: value }));
         setIsOtherDistrict(false);
+        if (value && formData.state) {
+          fetch(`/api/locations?state=${encodeURIComponent(formData.state)}&district=${encodeURIComponent(value)}`)
+            .then((r) => r.json())
+            .then((d) => setTehsils(d.tehsils || []))
+            .catch(() => setTehsils([]));
+        }
       }
       return;
     }

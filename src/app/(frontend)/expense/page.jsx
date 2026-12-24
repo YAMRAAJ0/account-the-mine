@@ -6,7 +6,7 @@ import { faClipboard } from '@fortawesome/free-solid-svg-icons';
 import ExpenseDetails from './components/ExpenseDetails';
 import Header from './components/Header';
 import { renderPagination } from './components/RenderPagination';
-import { Loading } from './components/Loading';
+import AppLoader from '../components/AppLoader';
 import Delete from './components/Delete';
 import Table from './components/Table';
 import Account from './components/account';
@@ -116,7 +116,7 @@ const ViewExpense = () => {
     [filteredExpenses.length, itemsPerPage],
   );
 
-  if (loading || userRole === null) return <Loading />;
+  if (loading || userRole === null) return <AppLoader label="Loading expenses..." />;
 
   if (userRole !== 'admin') {
     return (

@@ -7,7 +7,6 @@ import { FaEye, FaSearch, FaAngleLeft, FaAngleRight, FaWallet, FaArrowDown, FaAr
 import { DeleteComponent, EditComponent, AddComponent } from '../components/button';
 import ViewDetail from './components/view';
 import axios from 'axios';
-import './style.css';
 import { formatDate, formatTime } from '../components/dateformate';
 
 const ITEMS_PER_PAGE = 10;

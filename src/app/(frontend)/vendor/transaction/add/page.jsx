@@ -2,7 +2,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Select from 'react-select';
-import locationData from '../../../India-state-city-subDistrict-village.json';
 import { Container, Form, Button, Row, Col, Alert, Spinner } from 'react-bootstrap';
 import { TbTransactionRupee, TbPlus, TbTrashFilled } from 'react-icons/tb';
 import { FaSave, FaExclamationTriangle, FaUserTie, FaUndo, FaClock, FaPlus, FaTimes } from 'react-icons/fa';
@@ -76,10 +75,26 @@ const AddVendorTransaction = () => {
   const [creatingVendor, setCreatingVendor] = useState(false);
   const [newVendorError, setNewVendorError] = useState('');
 
-  const allStates = useMemo(() => locationData.map((s) => s.state), []);
-  const modalDistricts = useMemo(() => {
-    const st = locationData.find((s) => s.state === newVendor.state);
-    return st ? [...st.districts.map((d) => d.district), 'Other'] : [];
+  const [allStates, setAllStates] = useState([]);
+  const [modalDistricts, setModalDistricts] = useState([]);
+
+  useEffect(() => {
+    if (!showNewVendorModal || allStates.length > 0) return;
+    fetch('/api/locations')
+      .then((r) => r.json())
+      .then((d) => setAllStates(d.states || []))
+      .catch(() => setAllStates([]));
+  }, [showNewVendorModal, allStates.length]);
+
+  useEffect(() => {
+    if (!newVendor.state) {
+      setModalDistricts([]);
+      return;
+    }
+    fetch(`/api/locations?state=${encodeURIComponent(newVendor.state)}`)
+      .then((r) => r.json())
+      .then((d) => setModalDistricts([...(d.districts || []), 'Other']))
+      .catch(() => setModalDistricts(['Other']));
   }, [newVendor.state]);
 
   useEffect(() => {

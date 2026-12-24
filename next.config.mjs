@@ -1,6 +1,18 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  compress: true,
+  experimental: {
+    optimizePackageImports: [
+      'react-icons',
+      '@heroicons/react',
+      '@fortawesome/free-solid-svg-icons',
+      'react-bootstrap',
+    ],
+  },
+  outputFileTracingIncludes: {
+    '/api/locations': ['./data/india-locations.json'],
+  },
   async headers() {
     return [
       {
