@@ -1,8 +1,9 @@
 import crypto from 'node:crypto'
-import { NextResponse, type NextRequest } from 'next/server'
+import { after, NextResponse, type NextRequest } from 'next/server'
 import { query } from '@/lib/db'
 import { hashPassword, type UserRole } from '@/lib/auth'
 import { requireAuth } from '@/lib/collections'
+import { extractRequestMeta, sendCrudAuditEmail } from '@/lib/email'
 
 const VALID_ROLES = new Set<UserRole>(['admin', 'manager', 'staff', 'guest'])
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -63,7 +64,19 @@ export async function POST(req: NextRequest) {
       [id, email, passwordHash, role, now, now],
     )
 
-    return NextResponse.json({ doc: res.rows[0], message: 'User created' }, { status: 201 })
+    const created = res.rows[0]
+    const { ip } = extractRequestMeta(req)
+    after(async () => {
+      await sendCrudAuditEmail({
+        action: 'CREATE',
+        entity: 'users',
+        recordId: created?.id ?? null,
+        actor: auth.user,
+        after: created,
+        ip,
+      }).catch((e) => console.error('[email] audit failed:', e))
+    })
+    return NextResponse.json({ doc: created, message: 'User created' }, { status: 201 })
   } catch (err) {
     const pgCode = (err as { code?: string })?.code
     if (pgCode === '23505') {

@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS client_accounts (
   id TEXT PRIMARY KEY,
   "clientName" TEXT NOT NULL,
   "clientMobile" TEXT,
+  email TEXT,
   query_license TEXT,
   mining_license TEXT,
   near_village TEXT NOT NULL DEFAULT '',
@@ -66,6 +67,7 @@ CREATE TABLE IF NOT EXISTS vendors (
   id TEXT PRIMARY KEY,
   "vendorName" TEXT NOT NULL,
   "vendorMobile" TEXT NOT NULL DEFAULT '',
+  email TEXT,
   query_license TEXT,
   mining_license TEXT,
   near_village TEXT,
@@ -120,3 +122,17 @@ CREATE TABLE IF NOT EXISTS role_permissions (
   permissions JSONB NOT NULL DEFAULT '{}'::jsonb,
   "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE TABLE IF NOT EXISTS login_otps (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  email TEXT NOT NULL,
+  role TEXT NOT NULL,
+  otp_hash TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  expires_at TIMESTAMPTZ NOT NULL,
+  used_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_login_otps_email_created ON login_otps (LOWER(email), created_at DESC);

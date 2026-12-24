@@ -1,8 +1,9 @@
 import crypto from 'node:crypto'
-import { NextResponse, type NextRequest } from 'next/server'
+import { after, NextResponse, type NextRequest } from 'next/server'
 import { query } from './db'
 import { getUserFromRequest, type AuthUser, type UserRole } from './auth'
 import { hasPermission } from './permissions'
+import { extractRequestMeta, sendCrudAuditEmail, sendPartyNotificationEmail } from './email'
 
 export type CollectionSlug =
   | 'account'
@@ -172,6 +173,7 @@ const COLLECTIONS: Record<CollectionSlug, CollectionConfig> = {
     fields: {
       clientName: 'text',
       clientMobile: 'text',
+      email: 'text',
       query_license: 'text',
       mining_license: 'text',
       near_village: 'text',
@@ -258,6 +260,7 @@ const COLLECTIONS: Record<CollectionSlug, CollectionConfig> = {
     fields: {
       vendorName: 'text',
       vendorMobile: 'text',
+      email: 'text',
       query_license: 'text',
       mining_license: 'text',
       near_village: 'text',
@@ -680,6 +683,99 @@ export function requireAuth(req: NextRequest, allowedRoles?: UserRole[]) {
   return { user }
 }
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+async function notifyPartyForMutation(
+  slug: CollectionSlug,
+  action: 'CREATE' | 'UPDATE' | 'DELETE',
+  record: Record<string, unknown> | null,
+) {
+  if (!record) return
+  if (slug === 'client-accounts') {
+    const email = typeof record.email === 'string' ? record.email : ''
+    if (email) {
+      await sendPartyNotificationEmail({
+        to: email,
+        partyType: 'client',
+        partyName: String(record.clientName || ''),
+        action,
+        entity: 'client-accounts',
+        record,
+      })
+    }
+    return
+  }
+  if (slug === 'vendor') {
+    const email = typeof record.email === 'string' ? record.email : ''
+    if (email) {
+      await sendPartyNotificationEmail({
+        to: email,
+        partyType: 'vendor',
+        partyName: String(record.vendorName || ''),
+        action,
+        entity: 'vendor',
+        record,
+      })
+    }
+    return
+  }
+  if (slug === 'client-transaction') {
+    let clientObj =
+      record.clientName && typeof record.clientName === 'object'
+        ? (record.clientName as Record<string, unknown>)
+        : null
+    if (!clientObj?.email && record.clientName) {
+      const clientId = extractRelationId(record.clientName)
+      if (clientId) {
+        const res = await query<Record<string, unknown>>(
+          `SELECT id, "clientName", email FROM client_accounts WHERE id = $1 LIMIT 1`,
+          [clientId],
+        )
+        clientObj = res.rows[0] ?? null
+      }
+    }
+    const email = typeof clientObj?.email === 'string' ? clientObj.email : ''
+    if (email) {
+      await sendPartyNotificationEmail({
+        to: email,
+        partyType: 'client',
+        partyName: String(clientObj?.clientName || ''),
+        action,
+        entity: 'client-transaction',
+        record,
+      })
+    }
+    return
+  }
+  if (slug === 'vendor-transaction') {
+    let vendorObj =
+      record.vendorName && typeof record.vendorName === 'object'
+        ? (record.vendorName as Record<string, unknown>)
+        : null
+    if (!vendorObj?.email && record.vendorName) {
+      const vendorId = extractRelationId(record.vendorName)
+      if (vendorId) {
+        const res = await query<Record<string, unknown>>(
+          `SELECT id, "vendorName", email FROM vendors WHERE id = $1 LIMIT 1`,
+          [vendorId],
+        )
+        vendorObj = res.rows[0] ?? null
+      }
+    }
+    const email = typeof vendorObj?.email === 'string' ? vendorObj.email : ''
+    if (email) {
+      await sendPartyNotificationEmail({
+        to: email,
+        partyType: 'vendor',
+        partyName: String(vendorObj?.vendorName || ''),
+        action,
+        entity: 'vendor-transaction',
+        record,
+      })
+    }
+  }
+}
+
 export function createCollectionHandlers(slug: CollectionSlug) {
   return {
     async GET(req: NextRequest) {
@@ -705,9 +801,33 @@ export function createCollectionHandlers(slug: CollectionSlug) {
 
       try {
         const body = (await req.json()) as Record<string, unknown>
+        if (slug === 'client-accounts' || slug === 'vendor') {
+          const emailVal = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
+          if (!EMAIL_RE.test(emailVal)) {
+            return NextResponse.json(
+              { error: 'A valid email address is required.', message: 'A valid email address is required.' },
+              { status: 400 },
+            )
+          }
+          body.email = emailVal
+        }
         const depthRaw = req.nextUrl.searchParams.get('depth')
         const depth = depthRaw !== null ? Math.max(0, parseInt(depthRaw, 10) || 0) : 1
         const doc = await createDoc(slug, body, depth)
+        const { ip } = extractRequestMeta(req)
+        after(async () => {
+          await sendCrudAuditEmail({
+            action: 'CREATE',
+            entity: slug,
+            recordId: (doc as { id?: string })?.id ?? null,
+            actor: auth.user,
+            after: doc,
+            ip,
+          }).catch((e) => console.error('[email] audit failed:', e))
+          await notifyPartyForMutation(slug, 'CREATE', doc).catch((e) =>
+            console.error('[email] party notify failed:', e),
+          )
+        })
         return NextResponse.json({ doc, message: 'Created successfully' }, { status: 201 })
       } catch (err) {
         console.error(`POST /api/${slug} failed:`, err)
@@ -733,10 +853,26 @@ export function createItemHandlers(slug: CollectionSlug) {
       const body = (await req.json()) as Record<string, unknown>
       const depthRaw = req.nextUrl.searchParams.get('depth')
       const depth = depthRaw !== null ? Math.max(0, parseInt(depthRaw, 10) || 0) : 1
+      const before = await findDocById(slug, id, depth)
       const doc = await updateDocById(slug, id, body, depth)
       if (!doc) {
         return NextResponse.json({ error: 'Not found' }, { status: 404 })
       }
+      const { ip } = extractRequestMeta(req)
+      after(async () => {
+        await sendCrudAuditEmail({
+          action: 'UPDATE',
+          entity: slug,
+          recordId: id,
+          actor: auth.user,
+          before,
+          after: doc,
+          ip,
+        }).catch((e) => console.error('[email] audit failed:', e))
+        await notifyPartyForMutation(slug, 'UPDATE', doc).catch((e) =>
+          console.error('[email] party notify failed:', e),
+        )
+      })
       return NextResponse.json({ doc, message: 'Updated successfully' })
     } catch (err) {
       console.error(`PATCH /api/${slug}/[id] failed:`, err)
@@ -783,6 +919,20 @@ export function createItemHandlers(slug: CollectionSlug) {
         if (!doc) {
           return NextResponse.json({ error: 'Not found' }, { status: 404 })
         }
+        const { ip } = extractRequestMeta(req)
+        after(async () => {
+          await sendCrudAuditEmail({
+            action: 'DELETE',
+            entity: slug,
+            recordId: id,
+            actor: auth.user,
+            before: doc,
+            ip,
+          }).catch((e) => console.error('[email] audit failed:', e))
+          await notifyPartyForMutation(slug, 'DELETE', doc).catch((e) =>
+            console.error('[email] party notify failed:', e),
+          )
+        })
         return NextResponse.json({ doc, id, message: 'Deleted successfully' })
       } catch (err) {
         console.error(`DELETE /api/${slug}/[id] failed:`, err)

@@ -1,5 +1,6 @@
-import { NextResponse, type NextRequest } from 'next/server'
+import { after, NextResponse, type NextRequest } from 'next/server'
 import { requireAuth } from '@/lib/collections'
+import { extractRequestMeta, sendCrudAuditEmail } from '@/lib/email'
 import {
   COLLECTION_KEYS,
   COLLECTION_LABELS,
@@ -44,11 +45,25 @@ async function handleSave(req: NextRequest) {
       )
     }
 
-    const updated = await saveRolePermissions(body.role, body.permissions || {})
+    const targetRole = body.role
+    const beforeMap = await getRolePermissionsMap()
+    const updated = await saveRolePermissions(targetRole, body.permissions || {})
+    const { ip } = extractRequestMeta(req)
+    after(async () => {
+      await sendCrudAuditEmail({
+        action: 'UPDATE',
+        entity: 'role_permissions',
+        recordId: targetRole,
+        actor: auth.user,
+        before: { role: targetRole, ...(beforeMap[targetRole] || {}) },
+        after: { role: targetRole, ...updated },
+        ip,
+      }).catch((e) => console.error('[email] audit failed:', e))
+    })
     return NextResponse.json({
-      role: body.role,
+      role: targetRole,
       permissions: updated,
-      message: `Permissions updated for ${body.role}.`,
+      message: `Permissions updated for ${targetRole}.`,
     })
   } catch (err) {
     console.error('PATCH /api/permissions failed:', err)

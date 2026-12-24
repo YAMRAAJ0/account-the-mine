@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { after, NextRequest, NextResponse } from 'next/server'
 import {
   createDoc,
   deleteDocById,
@@ -6,6 +6,7 @@ import {
   requireAuth,
   updateDocById,
 } from '@/lib/collections'
+import { extractRequestMeta, sendCrudAuditEmail } from '@/lib/email'
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = requireAuth(request, ['admin', 'manager', 'staff', 'guest'])
@@ -31,6 +32,17 @@ export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as Record<string, unknown>
     const result = await createDoc('client-transaction', body)
+    const { ip } = extractRequestMeta(request)
+    after(async () => {
+      await sendCrudAuditEmail({
+        action: 'CREATE',
+        entity: 'client-transaction',
+        recordId: (result as { id?: string })?.id ?? null,
+        actor: auth.user,
+        after: result,
+        ip,
+      }).catch((e) => console.error('[email] audit failed:', e))
+    })
     return NextResponse.json(result, { status: 201 })
   } catch (error) {
     console.error('Error creating Client Transaction:', error)
@@ -51,6 +63,17 @@ export async function DELETE(
     if (!result) {
       return NextResponse.json({ error: 'Client Transaction not found' }, { status: 404 })
     }
+    const { ip } = extractRequestMeta(request)
+    after(async () => {
+      await sendCrudAuditEmail({
+        action: 'DELETE',
+        entity: 'client-transaction',
+        recordId: id,
+        actor: auth.user,
+        before: result,
+        ip,
+      }).catch((e) => console.error('[email] audit failed:', e))
+    })
     return NextResponse.json({ message: 'Deleted successfully' }, { status: 200 })
   } catch (error) {
     console.error('Error deleting Client Transaction:', error)
@@ -68,10 +91,23 @@ export async function PATCH(
   try {
     const { id } = await params
     const body = (await request.json()) as Record<string, unknown>
+    const before = await findDocById('client-transaction', id)
     const updated = await updateDocById('client-transaction', id, body)
     if (!updated) {
       return NextResponse.json({ error: 'Client Transaction not found' }, { status: 404 })
     }
+    const { ip } = extractRequestMeta(request)
+    after(async () => {
+      await sendCrudAuditEmail({
+        action: 'UPDATE',
+        entity: 'client-transaction',
+        recordId: id,
+        actor: auth.user,
+        before,
+        after: updated,
+        ip,
+      }).catch((e) => console.error('[email] audit failed:', e))
+    })
     return NextResponse.json(updated)
   } catch (error: unknown) {
     console.error('Error updating Client Transaction:', error)

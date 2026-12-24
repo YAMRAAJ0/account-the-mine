@@ -1,5 +1,6 @@
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
 import { createDoc, requireAuth } from '@/lib/collections'
+import { extractRequestMeta, sendCrudAuditEmail } from '@/lib/email'
 
 export async function POST(request) {
   const auth = requireAuth(request, ['admin', 'manager', 'staff', 'guest'])
@@ -26,6 +27,19 @@ export async function POST(request) {
         console.error('Insert failed:', err.message)
         errors.push({ client, error: err.message })
       }
+    }
+
+    if (inserted.length > 0) {
+      const { ip } = extractRequestMeta(request)
+      after(async () => {
+        await sendCrudAuditEmail({
+          action: 'BULK_CREATE',
+          entity: 'client-transaction',
+          actor: auth.user,
+          note: `Bulk created ${inserted.length} client transaction(s) (${errors.length} failed).`,
+          ip,
+        }).catch((e) => console.error('[email] audit failed:', e))
+      })
     }
 
     return NextResponse.json({ success: true, inserted, errors })

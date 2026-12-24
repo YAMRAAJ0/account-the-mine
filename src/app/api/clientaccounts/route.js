@@ -1,5 +1,6 @@
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
 import { createDoc, findDocs, requireAuth } from '@/lib/collections'
+import { extractRequestMeta, sendCrudAuditEmail } from '@/lib/email'
 
 export async function POST(req) {
   const auth = requireAuth(req, ['admin', 'manager', 'staff', 'guest'])
@@ -39,6 +40,18 @@ export async function POST(req) {
       district,
       tehsil,
       near_village,
+    })
+
+    const { ip } = extractRequestMeta(req)
+    after(async () => {
+      await sendCrudAuditEmail({
+        action: 'CREATE',
+        entity: 'client-accounts',
+        recordId: created?.id ?? null,
+        actor: auth.user,
+        after: created,
+        ip,
+      }).catch((e) => console.error('[email] audit failed:', e))
     })
 
     return NextResponse.json(created, { status: 201 })

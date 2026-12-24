@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
 import {
   createDoc,
   deleteDocById,
@@ -6,6 +6,7 @@ import {
   requireAuth,
   updateDocById,
 } from '@/lib/collections'
+import { extractRequestMeta, sendCrudAuditEmail } from '@/lib/email'
 
 export async function GET(request, { params }) {
   const auth = requireAuth(request, ['admin'])
@@ -31,6 +32,17 @@ export async function POST(request) {
   try {
     const body = await request.json()
     const result = await createDoc('expense', body)
+    const { ip } = extractRequestMeta(request)
+    after(async () => {
+      await sendCrudAuditEmail({
+        action: 'CREATE',
+        entity: 'expense',
+        recordId: result?.id ?? null,
+        actor: auth.user,
+        after: result,
+        ip,
+      }).catch((e) => console.error('[email] audit failed:', e))
+    })
     return NextResponse.json(result, { status: 201 })
   } catch (error) {
     console.error('Error creating Expense:', error)
@@ -48,6 +60,17 @@ export async function DELETE(request, { params }) {
     if (!result) {
       return NextResponse.json({ error: 'Expense not found' }, { status: 404 })
     }
+    const { ip } = extractRequestMeta(request)
+    after(async () => {
+      await sendCrudAuditEmail({
+        action: 'DELETE',
+        entity: 'expense',
+        recordId: id,
+        actor: auth.user,
+        before: result,
+        ip,
+      }).catch((e) => console.error('[email] audit failed:', e))
+    })
     return NextResponse.json({ message: 'Deleted successfully' }, { status: 200 })
   } catch (error) {
     console.error('Error deleting Expense:', error)
@@ -62,10 +85,23 @@ export async function PATCH(request, { params }) {
   try {
     const { id } = await params
     const body = await request.json()
+    const before = await findDocById('expense', id)
     const updated = await updateDocById('expense', id, body)
     if (!updated) {
       return NextResponse.json({ error: 'Expense not found' }, { status: 404 })
     }
+    const { ip } = extractRequestMeta(request)
+    after(async () => {
+      await sendCrudAuditEmail({
+        action: 'UPDATE',
+        entity: 'expense',
+        recordId: id,
+        actor: auth.user,
+        before,
+        after: updated,
+        ip,
+      }).catch((e) => console.error('[email] audit failed:', e))
+    })
     return NextResponse.json(updated)
   } catch (error) {
     console.error('Error updating Expense:', error)

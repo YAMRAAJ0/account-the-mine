@@ -1,12 +1,14 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { query } from '@/lib/db'
+import { verifyPassword, type UserRole } from '@/lib/auth'
 import {
-  AUTH_COOKIE_NAME,
-  getAuthCookieOptions,
-  signToken,
-  verifyPassword,
-  type UserRole,
-} from '@/lib/auth'
+  checkResendCooldown,
+  createOtpChallenge,
+  deleteOtpChallenge,
+  OTP_RESEND_COOLDOWN_SECONDS,
+  OTP_TTL_MINUTES,
+} from '@/lib/otp'
+import { maskEmail, sendOtpEmail } from '@/lib/email'
 
 interface UserRow {
   id: string
@@ -78,31 +80,46 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    // Clear limiter on successful login
+    // Clear password limiter on valid credentials
     limiter.delete(key)
 
-    const { token, createdAt, expiresAt } = signToken({
-      id: userRow.id,
-      email: userRow.email,
-      role: userRow.role,
-    })
-
-    const user = {
-      id: userRow.id,
-      email: userRow.email,
-      role: userRow.role,
-      sessions: [{ createdAt, expiresAt }],
+    const waitSeconds = await checkResendCooldown(userRow.email)
+    if (waitSeconds > 0) {
+      return NextResponse.json(
+        { message: `Please wait ${waitSeconds}s before requesting another OTP.` },
+        { status: 429 },
+      )
     }
 
-    const response = NextResponse.json({
-      message: 'Auth Passed',
-      token,
-      exp: Math.floor(new Date(expiresAt).getTime() / 1000),
-      user,
+    const { challengeId, otp } = await createOtpChallenge({
+      userId: userRow.id,
+      email: userRow.email,
+      role: userRow.role,
     })
 
-    response.cookies.set(AUTH_COOKIE_NAME, token, getAuthCookieOptions(new Date(expiresAt)))
-    return response
+    const sent = await sendOtpEmail({
+      to: userRow.email,
+      otp,
+      role: userRow.role,
+      expiresMinutes: OTP_TTL_MINUTES,
+    })
+
+    if (!sent.ok) {
+      await deleteOtpChallenge(challengeId)
+      return NextResponse.json(
+        { message: sent.error || 'Could not send OTP email. Please try again.' },
+        { status: 502 },
+      )
+    }
+
+    return NextResponse.json({
+      otpRequired: true,
+      challengeId,
+      email: maskEmail(userRow.email),
+      expiresInMinutes: OTP_TTL_MINUTES,
+      resendCooldownSeconds: OTP_RESEND_COOLDOWN_SECONDS,
+      message: `OTP sent to ${maskEmail(userRow.email)}.`,
+    })
   } catch (err) {
     console.error('POST /api/users/login failed:', err)
     return NextResponse.json(

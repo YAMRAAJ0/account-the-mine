@@ -1,7 +1,8 @@
-import { NextResponse, type NextRequest } from 'next/server'
+import { after, NextResponse, type NextRequest } from 'next/server'
 import { query } from '@/lib/db'
 import { hashPassword, type UserRole } from '@/lib/auth'
 import { requireAuth } from '@/lib/collections'
+import { extractRequestMeta, sendCrudAuditEmail } from '@/lib/email'
 
 const VALID_ROLES = new Set<UserRole>(['admin', 'manager', 'staff', 'guest'])
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -60,6 +61,10 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
       sets.push(`password_hash = $${values.length}`)
     }
 
+    const beforeRes = await query(
+      `SELECT id, email, role, "createdAt", "updatedAt" FROM users WHERE id = $1 LIMIT 1`,
+      [id],
+    )
     values.push(id)
     const res = await query(
       `UPDATE users SET ${sets.join(', ')} WHERE id = $${values.length}
@@ -69,6 +74,20 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
     if (res.rows.length === 0) {
       return NextResponse.json({ error: 'Not found' }, { status: 404 })
     }
+    const { ip } = extractRequestMeta(req)
+    const passwordChanged = Boolean(body.password)
+    after(async () => {
+      await sendCrudAuditEmail({
+        action: 'UPDATE',
+        entity: 'users',
+        recordId: id,
+        actor: auth.user,
+        before: beforeRes.rows[0] ?? null,
+        after: res.rows[0],
+        note: passwordChanged ? 'Password was also updated.' : undefined,
+        ip,
+      }).catch((e) => console.error('[email] audit failed:', e))
+    })
     return NextResponse.json({ doc: res.rows[0], message: 'User updated' })
   } catch (err) {
     const pgCode = (err as { code?: string })?.code
@@ -101,5 +120,16 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ id: 
   if (res.rows.length === 0) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 })
   }
+  const { ip } = extractRequestMeta(req)
+  after(async () => {
+    await sendCrudAuditEmail({
+      action: 'DELETE',
+      entity: 'users',
+      recordId: id,
+      actor: auth.user,
+      before: res.rows[0],
+      ip,
+    }).catch((e) => console.error('[email] audit failed:', e))
+  })
   return NextResponse.json({ doc: res.rows[0], id, message: 'User deleted' })
 }
