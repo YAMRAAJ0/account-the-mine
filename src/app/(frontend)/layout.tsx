@@ -7,6 +7,7 @@ import Login from './login/page'
 import Navbar from './Navbar/Navbar'
 import { ExpenseProvider } from './expense/context/ExpenseContext'
 import { AuthProvider } from './Context/AuthContext'
+import { Analytics } from '@vercel/analytics/next'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -40,6 +41,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <Login />
           </AuthProvider>
         )}
+        <Analytics />
       </body>
     </html>
   )
