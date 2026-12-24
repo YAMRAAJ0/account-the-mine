@@ -16,6 +16,7 @@ const AddClientAccount = ({ isGuest = false }) => {
   const [formData, setFormData] = useState({
     clientName: '',
     clientMobile: '',
+    email: '',
     query_license: '',
     mining_license: '',
     country: 'India',
@@ -98,6 +99,7 @@ const AddClientAccount = ({ isGuest = false }) => {
     setFormData({
       clientName: '',
       clientMobile: '',
+      email: '',
       query_license: '',
       mining_license: '',
       country: 'India',
@@ -220,6 +222,14 @@ const AddClientAccount = ({ isGuest = false }) => {
                 <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">Mobile Number <span className="text-danger">*</span></Form.Label>
                 <Form.Control type="tel" name="clientMobile" required pattern="[0-9]{10}" value={formData.clientMobile} onChange={handleChange} placeholder="Enter 10-digit number" />
                 <Form.Control.Feedback type="invalid">Enter a valid 10-digit number.</Form.Control.Feedback>
+              </Form.Group>
+            </Col>
+
+            <Col xs={12}>
+              <Form.Group>
+                <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">Email Address <span className="text-danger">*</span></Form.Label>
+                <Form.Control type="email" name="email" required value={formData.email} onChange={handleChange} placeholder="client@example.com" />
+                <Form.Control.Feedback type="invalid">Enter a valid email address.</Form.Control.Feedback>
               </Form.Group>
             </Col>
 

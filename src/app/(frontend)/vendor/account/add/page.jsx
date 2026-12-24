@@ -9,6 +9,7 @@ const AddVendorAccount = () => {
   const [formData, setFormData] = useState({
     vendorName: '',
     vendorMobile: '',
+    email: '',
     query_license: '',
     mining_license: '',
     country: 'India',
@@ -92,6 +93,7 @@ const AddVendorAccount = () => {
     setFormData({
       vendorName: '',
       vendorMobile: '',
+      email: '',
       query_license: '',
       mining_license: '',
       country: 'India',
@@ -145,7 +147,7 @@ const AddVendorAccount = () => {
         setAlertType('success');
         setAlertMessage('Vendor account created successfully!');
         setShowAlert(true);
-        setTimeout(() => router.push('/vendor/account'), 1000);
+        setTimeout(() => router.push('/accounts'), 1000);
       } else {
         throw new Error('Failed to save vendor account.');
       }
@@ -206,6 +208,22 @@ const AddVendorAccount = () => {
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 focus:bg-white transition"
               />
             </div>
+          </div>
+
+          {/* Email Address */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">
+              Email Address <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="email"
+              name="email"
+              value={formData.email}
+              onChange={handleChange}
+              placeholder="vendor@example.com"
+              required
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 focus:bg-white transition"
+            />
           </div>
 
           {/* State */}

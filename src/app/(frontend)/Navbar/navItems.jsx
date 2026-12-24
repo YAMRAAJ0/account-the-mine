@@ -6,20 +6,14 @@ const navItems = {
       icon: 'dashboard',
     },
     {
-      title: 'Clients',
-      icon: 'clients',
-      children: [
-        { title: 'Accounts', href: '/client/account' },
-        { title: 'Transactions', href: '/client/transaction' },
-      ],
+      title: 'Accounts',
+      href: '/accounts',
+      icon: 'accounts',
     },
     {
-      title: 'Vendors',
-      icon: 'vendors',
-      children: [
-        { title: 'Accounts', href: '/vendor/account' },
-        { title: 'Transactions', href: '/vendor/transaction' },
-      ],
+      title: 'Transactions',
+      href: '/transactions',
+      icon: 'transactions',
     },
     {
       title: 'Expense',
@@ -45,20 +39,14 @@ const navItems = {
       icon: 'dashboard',
     },
     {
-      title: 'Clients',
-      icon: 'clients',
-      children: [
-        { title: 'Accounts', href: '/client/account' },
-        { title: 'Transactions', href: '/client/transaction' },
-      ],
+      title: 'Accounts',
+      href: '/accounts',
+      icon: 'accounts',
     },
     {
-      title: 'Vendors',
-      icon: 'vendors',
-      children: [
-        { title: 'Accounts', href: '/vendor/account' },
-        { title: 'Transactions', href: '/vendor/transaction' },
-      ],
+      title: 'Transactions',
+      href: '/transactions',
+      icon: 'transactions',
     },
     {
       title: 'Cash Management',
@@ -74,20 +62,14 @@ const navItems = {
       icon: 'dashboard',
     },
     {
-      title: 'Clients',
-      icon: 'clients',
-      children: [
-        { title: 'Accounts', href: '/client/account' },
-        { title: 'Transactions', href: '/client/transaction' },
-      ],
+      title: 'Accounts',
+      href: '/accounts',
+      icon: 'accounts',
     },
     {
-      title: 'Vendors',
-      icon: 'vendors',
-      children: [
-        { title: 'Accounts', href: '/vendor/account' },
-        { title: 'Transactions', href: '/vendor/transaction' },
-      ],
+      title: 'Transactions',
+      href: '/transactions',
+      icon: 'transactions',
     },
   ],
 
@@ -98,12 +80,14 @@ const navItems = {
       icon: 'dashboard',
     },
     {
-      title: 'Clients',
-      icon: 'clients',
-      children: [
-        { title: 'Add Account', href: '/client/account/add' },
-        { title: 'Add Voucher', href: '/client/transaction/add-voucher' },
-      ],
+      title: 'Add Account',
+      href: '/client/account/add',
+      icon: 'accounts',
+    },
+    {
+      title: 'Add Voucher',
+      href: '/client/transaction/add-voucher',
+      icon: 'transactions',
     },
   ],
 }

@@ -14,12 +14,15 @@ import {
   ShieldCheckIcon,
   ClockIcon,
   UserCircleIcon,
+  ArrowsRightLeftIcon,
 } from '@heroicons/react/24/outline'
 import RouteProgress from '../components/RouteProgress.jsx'
 import navItems from './navItems.jsx'
 
 const ICONS = {
   dashboard: HomeIcon,
+  accounts: UsersIcon,
+  transactions: ArrowsRightLeftIcon,
   clients: UsersIcon,
   vendors: TruckIcon,
   expense: ReceiptPercentIcon,
@@ -34,7 +37,7 @@ function classNames(...classes) {
 export default function Navbar() {
   const pathname = usePathname()
   const [user, setUser] = useState(null)
-  const [openGroups, setOpenGroups] = useState({ Clients: true, Vendors: true })
+  const [openGroups, setOpenGroups] = useState({ Accounts: true, Transactions: true })
 
   useEffect(() => {
     try {
@@ -103,8 +106,8 @@ export default function Navbar() {
   }, [])
 
   const currentTitle = useMemo(() => {
-    if (pathname === '/client') return 'Clients'
-    if (pathname === '/vendor') return 'Vendors'
+    if (pathname?.startsWith('/client/account') || pathname?.startsWith('/vendor/account')) return 'Accounts'
+    if (pathname?.startsWith('/client/transaction') || pathname?.startsWith('/vendor/transaction')) return 'Transactions'
     for (const item of navigation) {
       if (item.href && isActive(item.href)) return item.title
       if (item.children) {
@@ -118,16 +121,25 @@ export default function Navbar() {
   const bottomNavItems = useMemo(() => {
     const items = [
       { title: 'Home', href: '/', icon: 'dashboard', match: (p) => p === '/' },
-      { title: 'Client', href: '/client', icon: 'clients', match: (p) => p === '/client' || p?.startsWith('/client/') },
+      {
+        title: 'Accounts',
+        href: user?.role === 'guest' ? '/client/account/add' : '/accounts',
+        icon: 'accounts',
+        match: (p) =>
+          p === '/accounts' ||
+          p?.startsWith('/client/account') ||
+          p?.startsWith('/vendor/account'),
+      },
+      {
+        title: 'Transact',
+        href: user?.role === 'guest' ? '/client/transaction/add-voucher' : '/transactions',
+        icon: 'transactions',
+        match: (p) =>
+          p === '/transactions' ||
+          p?.startsWith('/client/transaction') ||
+          p?.startsWith('/vendor/transaction'),
+      },
     ]
-    if (user?.role && user.role !== 'guest') {
-      items.push({
-        title: 'Vendor',
-        href: '/vendor',
-        icon: 'vendors',
-        match: (p) => p === '/vendor' || p?.startsWith('/vendor/'),
-      })
-    }
     if (user?.role === 'admin') {
       items.push({
         title: 'Expense',

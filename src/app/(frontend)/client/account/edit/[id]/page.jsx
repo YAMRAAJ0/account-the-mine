@@ -15,6 +15,7 @@ const EditClientAccount = () => {
   const [formData, setFormData] = useState({
     clientName: '',
     clientMobile: '',
+    email: '',
     query_license: '',
     mining_license: '',
     near_village: '',
@@ -59,6 +60,7 @@ const EditClientAccount = () => {
           setFormData({
             clientName: response.data.clientName || '',
             clientMobile: response.data.clientMobile || '',
+            email: response.data.email || '',
             query_license: response.data.query_license || '',
             mining_license: response.data.mining_license || '',
             near_village: response.data.near_village || '',
@@ -94,7 +96,7 @@ const EditClientAccount = () => {
       await axios.patch(`/api/client-accounts/${clientId}`, formData);
       setSuccess('Client account updated successfully!');
       setTimeout(() => {
-        router.push('/client/account'); // Redirect to the list view after success
+        router.push('/accounts');
       }, 1500);
     } catch (err) {
       setError('Failed to update client. ' + (err.response?.data?.message || err.message));
@@ -149,6 +151,20 @@ const EditClientAccount = () => {
                   type="text"
                   name="clientMobile"
                   value={formData.clientMobile}
+                  onChange={handleChange}
+                  required
+                />
+              </Form.Group>
+            </Col>
+
+            <Col xs={12}>
+              <Form.Group controlId="email">
+                <Form.Label className="text-xs fw-semibold text-slate-600 mb-1">Email Address <span className="text-danger">*</span></Form.Label>
+                <Form.Control
+                  type="email"
+                  name="email"
+                  placeholder="client@example.com"
+                  value={formData.email}
                   onChange={handleChange}
                   required
                 />

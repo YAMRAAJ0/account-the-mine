@@ -915,6 +915,40 @@ export function createItemHandlers(slug: CollectionSlug) {
 
       try {
         const { id } = await context.params
+
+        // Guard financial history: prevent deleting client/vendor accounts with linked transactions
+        if (slug === 'client-accounts') {
+          const countRes = await query<{ count: string }>(
+            `SELECT COUNT(*)::text AS count FROM client_transactions WHERE "clientName" = $1`,
+            [id],
+          )
+          const txCount = Number(countRes.rows[0]?.count || 0)
+          if (txCount > 0) {
+            return NextResponse.json(
+              {
+                error: `Cannot delete this client account because it has ${txCount} linked transaction${txCount === 1 ? '' : 's'}. Delete those transactions in Transactions first.`,
+                message: `Cannot delete this client account because it has ${txCount} linked transaction${txCount === 1 ? '' : 's'}. Delete those transactions in Transactions first.`,
+              },
+              { status: 409 },
+            )
+          }
+        } else if (slug === 'vendor') {
+          const countRes = await query<{ count: string }>(
+            `SELECT COUNT(*)::text AS count FROM vendor_transactions WHERE "vendorName" = $1`,
+            [id],
+          )
+          const txCount = Number(countRes.rows[0]?.count || 0)
+          if (txCount > 0) {
+            return NextResponse.json(
+              {
+                error: `Cannot delete this vendor account because it has ${txCount} linked transaction${txCount === 1 ? '' : 's'}. Delete those transactions in Transactions first.`,
+                message: `Cannot delete this vendor account because it has ${txCount} linked transaction${txCount === 1 ? '' : 's'}. Delete those transactions in Transactions first.`,
+              },
+              { status: 409 },
+            )
+          }
+        }
+
         const doc = await deleteDocById(slug, id)
         if (!doc) {
           return NextResponse.json({ error: 'Not found' }, { status: 404 })
@@ -935,6 +969,16 @@ export function createItemHandlers(slug: CollectionSlug) {
         })
         return NextResponse.json({ doc, id, message: 'Deleted successfully' })
       } catch (err) {
+        const pgCode = (err as { code?: string })?.code
+        if (pgCode === '23503') {
+          return NextResponse.json(
+            {
+              error: 'Cannot delete this record because it is linked to existing transactions.',
+              message: 'Cannot delete this record because it is linked to existing transactions.',
+            },
+            { status: 409 },
+          )
+        }
         console.error(`DELETE /api/${slug}/[id] failed:`, err)
         return NextResponse.json(
           { error: err instanceof Error ? err.message : 'Failed to delete record' },

@@ -263,7 +263,7 @@ const EditVendorTransaction = () => {
         setSuccess("Vendor transaction updated successfully!");
         setTimeout(() => {
           setSuccess("");
-          router.push("/vendor/transaction"); // Updated redirection path
+          router.push("/transactions");
         }, 1000);
       } else {
         const errData = await res.json();
@@ -357,23 +357,22 @@ const EditVendorTransaction = () => {
 
           {/* Our Working Stages */}
           <div className="ui-card overflow-hidden">
-            <div className="flex items-center justify-between gap-2 bg-primary px-3 py-2.5 text-white">
-              <span className="text-sm font-bold inline-flex items-center gap-1.5 truncate">
-                <FontAwesomeIcon icon={faScrewdriverWrench} /> Working Stages
+            <div className="flex items-center justify-between gap-2 bg-slate-800 px-3 py-2.5 text-white">
+              <span className="text-sm font-bold inline-flex items-center gap-2 truncate">
+                <FontAwesomeIcon icon={faScrewdriverWrench} className="text-amber-400" /> Working Stages
               </span>
-              <Button
-                variant="light"
-                size="sm"
+              <button
+                type="button"
                 onClick={addStage}
-                className="fw-bold text-dark d-inline-flex align-items-center px-2.5 py-1 rounded-pill text-nowrap shrink-0"
+                className="inline-flex items-center gap-1 rounded-full bg-white hover:bg-slate-100 text-slate-900 px-2.5 py-1 text-[11px] font-bold whitespace-nowrap shrink-0 transition"
               >
-                <TbPlus className="me-1" size={16} /> Add Stage
-              </Button>
+                <TbPlus size={14} /> Add Stage
+              </button>
             </div>
 
             <div className="p-2.5 sm:p-3 space-y-2.5">
               {workingStages.map((stage, index) => (
-                <div key={`our-stage-${index}`} className="border border-slate-200 rounded-xl p-2.5 bg-slate-50">
+                <div key={`our-stage-${index}`} className="border border-slate-200 border-l-4 border-l-indigo-500 rounded-xl p-2.5 bg-slate-50">
                   <Row className="g-2 align-items-end">
                     <Col xs={12} md={5}>
                       <Form.Label className="text-[11px] fw-semibold text-slate-500 mb-1">Work Description</Form.Label>
@@ -422,23 +421,22 @@ const EditVendorTransaction = () => {
 
           {/* Vendor Working Stages */}
           <div className="ui-card overflow-hidden">
-            <div className="flex items-center justify-between gap-2 bg-success px-3 py-2.5 text-white">
-              <span className="text-sm font-bold inline-flex items-center gap-1.5 truncate">
-                <FontAwesomeIcon icon={faMoneyCheckDollar} /> Payment Stages
+            <div className="flex items-center justify-between gap-2 bg-slate-900 px-3 py-2.5 text-white">
+              <span className="text-sm font-bold inline-flex items-center gap-2 truncate">
+                <FontAwesomeIcon icon={faMoneyCheckDollar} className="text-emerald-400" /> Payment Stages
               </span>
-              <Button
-                variant="light"
-                size="sm"
+              <button
+                type="button"
                 onClick={addStageVendor}
-                className="fw-bold text-dark d-inline-flex align-items-center px-2.5 py-1 rounded-pill text-nowrap shrink-0"
+                className="inline-flex items-center gap-1 rounded-full bg-white hover:bg-slate-100 text-slate-900 px-2.5 py-1 text-[11px] font-bold whitespace-nowrap shrink-0 transition"
               >
-                <TbPlus className="me-1" size={16} /> Add Stage
-              </Button>
+                <TbPlus size={14} /> Add Stage
+              </button>
             </div>
 
             <div className="p-2.5 sm:p-3 space-y-2.5">
               {workingStagesVendor.map((stage, index) => (
-                <div key={`vendor-stage-${index}`} className="border border-slate-200 rounded-xl p-2.5 bg-slate-50">
+                <div key={`vendor-stage-${index}`} className="border border-slate-200 border-l-4 border-l-emerald-500 rounded-xl p-2.5 bg-slate-50">
                   <Row className="g-2 align-items-end">
                     <Col xs={12} md={4}>
                       <Form.Label className="text-[11px] fw-semibold text-slate-500 mb-1">Description</Form.Label>
@@ -484,17 +482,17 @@ const EditVendorTransaction = () => {
 
           {/* 3-Column Summary */}
           <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="ui-stat-card py-2 px-1.5">
-              <p className="text-[9px] font-semibold uppercase text-rose-500 m-0">Our Side</p>
-              <p className="text-xs sm:text-base font-extrabold text-rose-700 mt-0.5 mb-0 truncate">₹{getTotalAmount().toFixed(2)}</p>
+            <div className="ui-stat-card py-2.5 px-1.5">
+              <p className="text-[9px] font-semibold uppercase text-slate-500 m-0">Our Side</p>
+              <p className="text-xs sm:text-base font-extrabold text-slate-900 mt-0.5 mb-0 truncate">₹{getTotalAmount().toFixed(2)}</p>
             </div>
-            <div className="ui-stat-card py-2 px-1.5">
+            <div className="ui-stat-card py-2.5 px-1.5">
               <p className="text-[9px] font-semibold uppercase text-emerald-600 m-0">Paid</p>
               <p className="text-xs sm:text-base font-extrabold text-emerald-700 mt-0.5 mb-0 truncate">₹{getTotalAmountVendor().toFixed(2)}</p>
             </div>
-            <div className="ui-stat-card py-2 px-1.5">
-              <p className="text-[9px] font-semibold uppercase text-indigo-600 m-0">Remaining</p>
-              <p className="text-xs sm:text-base font-extrabold text-indigo-700 mt-0.5 mb-0 truncate">₹{getRemainingAmount().toFixed(2)}</p>
+            <div className="ui-stat-card py-2.5 px-1.5">
+              <p className="text-[9px] font-semibold uppercase text-amber-600 m-0">Remaining</p>
+              <p className="text-xs sm:text-base font-extrabold text-amber-700 mt-0.5 mb-0 truncate">₹{getRemainingAmount().toFixed(2)}</p>
             </div>
           </div>
 
@@ -513,10 +511,9 @@ const EditVendorTransaction = () => {
 
           {/* Action Buttons */}
           <div className="grid grid-cols-2 sm:flex sm:justify-center gap-2.5 pt-1">
-            <Button
+            <button
               type="submit"
-              className="rounded-xl px-4 py-2.5 fw-semibold d-inline-flex align-items-center justify-content-center gap-1.5 text-nowrap text-xs sm:text-sm"
-              variant="success"
+              className="rounded-xl bg-slate-900 hover:bg-slate-800 text-white px-5 py-2.5 text-xs sm:text-sm font-bold d-inline-flex align-items-center justify-content-center gap-1.5 text-nowrap shadow-sm disabled:opacity-60 transition"
               disabled={submitting}
             >
               {submitting ? (
@@ -529,14 +526,14 @@ const EditVendorTransaction = () => {
                   <FaSave /> Save Changes
                 </>
               )}
-            </Button>
-            <Button
-              variant="secondary"
-              className="rounded-xl px-4 py-2.5 fw-semibold text-nowrap text-xs sm:text-sm"
-              onClick={() => router.push("/vendor/transaction")}
+            </button>
+            <button
+              type="button"
+              className="rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 px-5 py-2.5 text-xs sm:text-sm font-semibold text-nowrap transition"
+              onClick={() => router.push("/transactions")}
             >
               Go Back
-            </Button>
+            </button>
           </div>
         </Form>
       </div>
